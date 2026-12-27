@@ -239,3 +239,23 @@ main{animation:none!important}
 
 /* L'animation d'accueil est réservée au lancement PWA, pas aux changements d'écran */
 section:not([hidden]){animation:none!important}
+
+
+/* Apparence claire restaurée : seule la zone système tout en haut reste foncée */
+html{background:#0d1b52!important;min-height:100%;overscroll-behavior-y:none}
+body{background:#fff!important;color:#202638}
+header{background:#fff!important;color:#14286e!important;border-top:0!important;padding-block:18px!important;box-shadow:none!important}
+header::after{display:none!important}
+.identite-app{color:#14286e!important;background:transparent!important}
+.identite-app .identite-texte strong{color:#14286e!important}
+.identite-app .identite-texte span{color:#68738a!important;opacity:1!important}
+.accueil-personnalise{background:#fff!important;color:#202638!important;border:1px solid #dce1ed!important;box-shadow:0 5px 18px #14286e0d!important}
+.accueil-personnalise h2{color:#14286e!important}
+.accueil-personnalise p{color:#68738a!important;opacity:1!important}
+@media(display-mode:standalone){
+ html{background:#0d1b52!important}
+ body{background:#fff!important;padding-top:0!important;margin:0}
+ header{background:#fff!important;padding-top:16px!important;border-top:0!important}
+ header::before{content:"";position:absolute;z-index:0;top:calc(-1 * env(safe-area-inset-top));left:0;right:0;height:env(safe-area-inset-top);background:#0d1b52!important;pointer-events:none}
+ header>*{position:relative;z-index:1}
+}
