@@ -94,11 +94,20 @@ function afficher(list) {
 }
 async function ia(mode, question, article, messages, audio) {
   if (!PROXY) throw new Error("IA non configurée.");
-  const r = await fetch(PROXY, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLIC_KEY },
-    body: JSON.stringify({ mode, question, article, messages, audio })
-  });
+  const controle = new AbortController();
+  const delai = setTimeout(() => controle.abort(), mode === "discuter" ? 60000 : 45000);
+  let r;
+  try {
+    r = await fetch(PROXY, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLIC_KEY },
+      body: JSON.stringify({ mode, question, article, messages, audio }),
+      signal: controle.signal
+    });
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("Le modèle IA a dépassé le délai de 60 secondes. Réessaie avec une image plus légère ou une question plus courte.");
+    throw new Error("Connexion au service IA impossible. Vérifie ta connexion puis réessaie.");
+  } finally { clearTimeout(delai); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || "IA indisponible (" + r.status + ")");
   if (typeof data.reponse !== "string" || !data.reponse.trim()) throw new Error("Réponse IA vide.");
