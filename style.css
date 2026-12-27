@@ -134,3 +134,17 @@ article:nth-child(2){animation-delay:.07s}article:nth-child(3){animation-delay:.
 @media (display-mode: standalone) {
   header h1, header p { animation: none !important; transform: none !important; }
 }
+
+/* Connexion, synchronisation et écran de maintenance */
+.compte-panneau,.maintenance-panneau{background:#f7f8fc;border:1px solid #dce1ed;border-radius:12px;padding:13px;margin:10px 0}
+.compte-panneau form,.maintenance-panneau form{display:flex;flex-direction:column;gap:7px}
+.compte-panneau input,.maintenance-panneau input{width:100%;flex:auto;background:#fff;border:1px solid #d4dbea;padding:10px}
+.compte-panneau button,.maintenance-panneau button{align-self:flex-start;margin:3px 5px 3px 0}
+#deconnexion-action{background:#e8eaf3;color:#14286e}
+#maintenance-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#101a3bea;backdrop-filter:blur(8px)}
+#maintenance-gate[hidden]{display:none}
+.maintenance-carte{width:min(100%,440px);padding:26px;background:#fff;border-radius:18px;box-shadow:0 20px 70px #0005;text-align:center}
+.maintenance-carte h1{font-size:25px;color:#14286e}
+.maintenance-carte form{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.maintenance-carte input{background:#f0f2f8;border:1px solid #d5dbea}
+#maintenance-access-error{color:#b0142b}
