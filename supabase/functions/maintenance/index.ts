@@ -54,6 +54,7 @@ Deno.serve(async req => {
         await hash(password, current.password_salt) !== current.password_hash) {
       return reply({ error: "Mot de passe incorrect." }, 403);
     }
+    if (action === "verify") return reply({ ok: true });
     if (action === "toggle") {
       await update({ enabled: !!body.enabled });
       return reply({ ok: true, enabled: !!body.enabled });
