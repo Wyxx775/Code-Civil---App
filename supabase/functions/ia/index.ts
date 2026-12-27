@@ -1,12 +1,13 @@
 const env = (k: string) => Deno.env.get(k) ?? "";
 
 const BASE =
-  "Tu es un assistant dédié uniquement au Code civil français. Refuse poliment tout autre sujet. Ne donne pas de conseil juridique personnalisé. Ne cite le texte d'un article que s'il t'est fourni, jamais de mémoire.";
+  "Tu es un assistant dédié au Code civil français. Réponds en français clair, structuré et pédagogique. Tu peux utiliser quelques emojis avec modération quand ils améliorent la lisibilité. Utilise le gras et des listes Markdown si cela aide. Ne donne pas de conseil juridique personnalisé. Ne cite le texte d'un article que s'il t'est fourni, jamais de mémoire.";
 
 const MODES: Record<string, string> = {
   trouver: "Réponds uniquement par les numéros des articles les plus pertinents (6 maximum), séparés par des virgules.",
   expliquer: "Explique l'article fourni en français simple, 5 phrases maximum, avec un exemple, sans ajouter de règle.",
-  discuter: "Réponds clairement et brièvement, en indiquant les numéros d'articles sous la forme « article 1240 »."
+  discuter: "Réponds clairement et brièvement, en indiquant les numéros d'articles sous la forme « article 1240 ». Pour une image, décris ce que tu observes puis explique le lien éventuel avec le Code civil. Pour un vocal, comprends le message et réponds à sa demande.",
+  transcrire: "Transcris fidèlement en français les paroles audibles. Ne réponds pas à la demande et n'ajoute aucun commentaire : renvoie uniquement le texte prononcé."
 };
 
 Deno.serve(async (req) => {
@@ -36,25 +37,36 @@ Deno.serve(async (req) => {
     return erreur(400, "Mode IA invalide.");
   }
 
-  let image = false;
-  const fil = mode !== "discuter"
-    ? [{ role: "user", content: String(mode === "trouver" ? question : article).slice(0, 6000) }]
-    : (Array.isArray(messages) ? messages : []).slice(-8).map((m: any, i: number, l: any[]) => {
-        const content = String(m.texte ?? "").slice(0, 4000);
-        const role = m.role === "assistant" ? "assistant" : "user";
-        if (i === l.length - 1 && typeof m.photo === "string" &&
-            m.photo.startsWith("data:image/jpeg;base64,") && m.photo.length < 180000) {
-          image = true;
-          return { role, content: [
-            { type: "text", text: content },
-            { type: "image_url", image_url: { url: m.photo } }
-          ] };
-        }
-        return { role, content };
-      });
-
-  const model = image ? env("VISION_MODEL") : env("MODEL");
-  if (!model) return erreur(500, image ? "Modèle vision non configuré." : "Modèle NVIDIA non configuré.");
+  const audio = typeof body.audio === "string" && body.audio.startsWith("data:audio/wav;base64,") && body.audio.length < 5000000 ? body.audio : "";
+  let media = false;
+  const fil = mode === "transcrire"
+    ? (audio ? [{ role: "user", content: [
+        { type: "text", text: MODES.transcrire },
+        { type: "audio_url", audio_url: { url: audio } }
+      ] }] : [])
+    : mode !== "discuter"
+      ? [{ role: "user", content: String(mode === "trouver" ? question : article).slice(0, 6000) }]
+      : (Array.isArray(messages) ? messages : []).slice(-8).map((m: any) => {
+          const role = m.role === "assistant" ? "assistant" : "user";
+          const content: any[] = [{ type: "text", text: String(m.texte ?? "").slice(0, 4000) }];
+          if (role === "user" && typeof m.photo === "string" &&
+              m.photo.startsWith("data:image/jpeg;base64,") && m.photo.length < 500000) {
+            content.push({ type: "image_url", image_url: { url: m.photo } });
+            media = true;
+          }
+          if (role === "user" && typeof m.audio === "string" &&
+              m.audio.startsWith("data:audio/wav;base64,") && m.audio.length < 5000000) {
+            content.push({ type: "audio_url", audio_url: { url: m.audio } });
+            media = true;
+          }
+          return content.length > 1 ? { role, content } : { role, content: content[0].text };
+        });
+  if (mode === "transcrire") media = true;
+  if (mode === "transcrire" && !audio) return erreur(400, "Aucun enregistrement audio reçu.");
+  const model = media
+    ? (env("VISION_MODEL") || "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+    : env("MODEL");
+  if (!model) return erreur(500, "Modèle NVIDIA non configuré.");
 
   try {
     const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
