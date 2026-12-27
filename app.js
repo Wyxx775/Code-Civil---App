@@ -1,4 +1,4 @@
-const PROXY = ""; // <- colle ici l'URL de ton Worker Cloudflare
+const PROXY = ""; // <- colle ici l'URL de ta fonction Supabase
 const SRC = "https://datasets-server.huggingface.co/rows?dataset=louisbrulenaudet/code-civil&config=default&split=train&length=100&offset=";
 const METIERS = {
  "Notaire":[["Successions",720,892],["Donations et testaments",893,1099],["Régimes matrimoniaux",1387,1581],["Vente",1582,1701]],
@@ -41,9 +41,9 @@ function afficher(list) {
   <a href="https://www.legifrance.gouv.fr/codes/article_lc/${esc(a.id)}" target="_blank" rel="noopener">Vérifier sur Légifrance</a>
   <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article trouvé. Essaie d’autres mots.</p>";
 }
-async function ia(mode, question, article) {
+async function ia(mode, question, article, messages) {
   if (!PROXY) throw new Error("IA non configurée (voir le README)");
-  const r = await fetch(PROXY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, question, article }) });
+  const r = await fetch(PROXY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, question, article, messages }) });
   if (!r.ok) throw new Error("IA indisponible (" + r.status + ")");
   return (await r.json()).reponse;
 }
@@ -66,7 +66,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.v) {
-    for (const s of ["recherche", "biblio"]) $("#" + s).hidden = s !== d.v;
+    for (const s of ["recherche", "biblio", "discussion"]) $("#" + s).hidden = s !== d.v;
     document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b)); $("#res").innerHTML = "";
   }
   if (d.a) { afficher(ARTS.filter(x => { const n = parseInt(x.num); return n >= +d.a && n <= +d.b; })); $("#res").scrollIntoView(); }
@@ -81,7 +81,7 @@ charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles d
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 // Mise à jour : compare les fichiers en ligne avec ceux enregistrés sur l'appareil
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "icon-192.png", "icon-512.png"];
 async function verifierMaj() {
   try {
     const c = await caches.open("app-v1"), neufs = []; let change = false;

@@ -6,10 +6,15 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <p class="avis">Site indépendant, non officiel. Seul Légifrance fait foi.</p>
 <header><h1>Code civil</h1><p>Consultation et aide à la lecture</p></header>
-<nav><button data-v="recherche">Rechercher</button><button data-v="biblio">Bibliothèque par métier</button></nav>
+<nav><button data-v="recherche">Rechercher</button><button data-v="biblio">Bibliothèque par métier</button><button data-v="discussion">Discussion</button></nav>
 <main>
 <section id="recherche"><form id="f"><label for="q">Numéro d’article, mots-clés ou question</label>
 <div><input id="q" placeholder="1240, ou : mon voisin a des branches chez moi" required><button>Rechercher</button></div></form></section>
 <section id="biblio" hidden></section>
+<section id="discussion" hidden><div><button id="nouv">Nouvelle</button> <button id="renom">Renommer</button> <button id="suppr">Supprimer</button></div>
+<div id="liste"></div><div id="fil" aria-live="polite"></div><p id="apercu" role="status"></p>
+<form id="envoi"><textarea id="saisie" rows="2" aria-label="Ton message" placeholder="Pose ta question sur le Code civil"></textarea>
+<button type="button" id="dicter">Dicter</button><button type="button" id="vocal">Vocal</button>
+<label class="joindre">Photo<input id="photo" type="file" accept="image/*" hidden></label><button>Envoyer</button></form></section>
 <p id="etat" role="status"></p><div id="res"></div>
-</main><script src="app.js"></script></body></html>
+</main><script src="app.js"></script><script src="chat.js"></script></body></html>

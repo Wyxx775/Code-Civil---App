@@ -1,12 +1,13 @@
 # Code civil, consultation libre (PWA)
 ## Mettre en ligne
 1. Envoie ces fichiers dans un dépôt GitHub, puis Settings > Pages > branche main.
-## Brancher l'IA NVIDIA
-1. Cloudflare > Workers : crée un Worker et colle `worker/worker.js`.
-2. Dans ses variables : `NVIDIA_API_KEY` (en **Secret**), `MODEL` (identifiant d'un modèle de chat pris sur build.nvidia.com), `ORIGIN` (`https://TONPSEUDO.github.io`, sans chemin ni / final).
-3. Colle l'URL du Worker dans `PROXY`, en haut de `app.js`.
+## Brancher l'IA avec Supabase
+1. Projet Supabase > Edge Functions : crée la fonction `ia`, colle `supabase/functions/ia/index.ts`, déploie.
+2. Désactive « Verify JWT » pour cette fonction.
+3. Secrets : `NVIDIA_API_KEY`, `MODEL` (modèle de texte), `VISION_MODEL` (modèle qui lit les images), `ORIGIN` (`https://TONPSEUDO.github.io`). Identifiants à prendre sur build.nvidia.com.
+4. Colle l'URL de la fonction dans `PROXY`, en haut de `app.js`.
 
-Ne mets JAMAIS la clé dans le dépôt. Ajoute une limite de requêtes dans Cloudflare : l'en-tête Origin peut être imité.
+La clé reste dans Supabase. L'URL est publique et l'en-tête Origin peut être imité : surveille ton quota.
 ## Données
 Jeu louisbrulenaudet/code-civil (Hugging Face), issu de Légifrance. Vérifie sa fraîcheur.
 Pour recharger : vider les données du site dans le navigateur.
