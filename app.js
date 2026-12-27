@@ -101,7 +101,7 @@ function afficher(list) {
   <a href="https://www.legifrance.gouv.fr/codes/article_lc/${esc(a.id)}" target="_blank" rel="noopener">Vérifier sur Légifrance</a>
   <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article trouvé. Essaie d’autres mots.</p>";
 }
-async function ia(mode, question, article, messages, audio) {
+async function ia(mode, question, article, messages, audio, profileContext = "") {
   if (!PROXY) throw new Error("IA non configurée.");
   const controle = new AbortController();
   const delai = setTimeout(() => controle.abort(), mode === "discuter" ? 60000 : 45000);
@@ -110,7 +110,7 @@ async function ia(mode, question, article, messages, audio) {
     r = await fetch(PROXY, {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLIC_KEY },
-      body: JSON.stringify({ mode, question, article, messages, audio }),
+      body: JSON.stringify({ mode, question, article, messages, audio, firstName: typeof prenomUtilisateur !== "undefined" ? prenomUtilisateur : "", profileContext }),
       signal: controle.signal
     });
   } catch (e) {
@@ -227,6 +227,8 @@ document.addEventListener("click", async e => {
     b.disabled = false; b.innerHTML = 'Masquer l’explication <span class="fleche-explication">⌃</span>'; b.setAttribute("aria-expanded","true");
   }
 });
+$("#accueil-logo").addEventListener("click",()=>{$("[data-v=\"recherche\"]").click();window.scrollTo({top:0,behavior:"smooth"});});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;b.classList.remove("clic-animation");requestAnimationFrame(()=>b.classList.add("clic-animation"));});
 $("nav button").classList.add("on");
 charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
 if ("serviceWorker" in navigator) {
