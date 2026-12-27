@@ -56,32 +56,30 @@ async function ia(mode, question, article, messages) {
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
-  const n = q.trim().match(/^(?:art(?:icle)?\.?\s*)?(\d+(?:-\d+)*)$/i);
+  const n = q.trim().match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+(?:-\\d+)*)$/i);
   if (n) return [parNum(n[1])].filter(Boolean);
 
-  // La recherche locale identifie d'abord les articles candidats.
-  // On transmet ensuite leurs références ET leur texte à l'IA : elle ne doit pas inventer les numéros.
-  const mots = norm(q).split(/\W+/).filter(m => m.length > 3 && !["quels", "quelles", "parlent", "parler", "article", "articles"].includes(m));
+  // Priorité aux intitulés officiels : une recherche « divorce » doit
+  // renvoyer directement les articles du titre consacré au divorce.
+  const mots = norm(q).split(/\\W+/).filter(m =>
+    m.length > 3 && !["quels", "quelles", "parlent", "parler", "article", "articles", "dans", "pour"].includes(m)
+  );
+  if (!mots.length) return [];
+  const titres = ARTS.filter(a => {
+    const titre = norm(a.ou || "");
+    return mots.some(m => titre.includes(m));
+  });
+  if (titres.length) return titres.slice(0, 10);
+
+  // À défaut de correspondance dans les titres, recherche locale dans le texte.
   const candidats = ARTS.map(a => {
     const titre = norm(a.ou || "");
     const texte = norm(a.texte || "");
     const scoreTitre = mots.filter(m => titre.includes(m)).length * 5;
     const scoreTexte = mots.filter(m => texte.includes(m)).length;
     return { a, score: scoreTitre + scoreTexte };
-  }).filter(x => x.score > 0).sort((x, y) => y.score - x.score).slice(0, 30).map(x => x.a);
-
-  if (PROXY && candidats.length) try {
-    const contexte = candidats.map(a =>
-      `Article ${a.num} — ${a.ou || ""}\n${String(a.texte || "").slice(0, 900)}`
-    ).join("\n\n");
-    const nums = (await ia("trouver", q + "\n\nArticles candidats issus du Code civil :\n" + contexte))
-      .match(/\d+(?:-\d+)*/g) || [];
-    const l = [...new Set(nums)].map(parNum).filter(Boolean);
-    if (l.length) return l.slice(0, 6);
-  } catch (e) { $("#etat").textContent = "Recherche IA indisponible : " + e.message; }
-
-  // Repli local si le service IA est indisponible.
-  return candidats.slice(0, 10);
+  }).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
+  return candidats.slice(0, 10).map(x => x.a);
 }
 $("#f").onsubmit = async e => { e.preventDefault(); if (!ARTS.length) return; $("#etat").textContent = ""; afficher(await chercher($("#q").value)); };
 $("#biblio").innerHTML = Object.entries(METIERS).map(([m, l]) => `<h3>${m}</h3>` + l.map(([t, a, b]) => `<button data-a="${a}" data-b="${b}">${t}</button>`).join("")).join("");
