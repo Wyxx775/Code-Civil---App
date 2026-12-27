@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
         temperature: 0.2,
         max_tokens: 1200,
         stream: false,
-        chat_template_kwargs: media ? undefined : { enable_thinking: false },
+        chat_template_kwargs: { enable_thinking: false },
         messages: [{ role: "system", content: BASE + " " + MODES[mode] }, ...fil]
       })
     });
