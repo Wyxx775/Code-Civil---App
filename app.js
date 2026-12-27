@@ -230,7 +230,7 @@ if ("serviceWorker" in navigator) {
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "logo.svg", "icon-192.png", "icon-512.png"];
 async function verifierMaj() {
   try {
-    const c = await caches.open("app-v2"), neufs = []; let change = false;
+    const c = await caches.open("app-v3"), neufs = []; let change = false;
     for (const u of FICHIERS) {
       const r = await fetch(u, { cache: "no-store" }), vieux = await c.match(u);
       if (!r.ok) return;
