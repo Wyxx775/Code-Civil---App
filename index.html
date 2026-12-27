@@ -13,10 +13,22 @@
 <section id="recherche"><form id="f"><label for="q">Numéro d’article, mots-clés ou question</label>
 <div><input id="q" placeholder="1240, ou : mon voisin a des branches chez moi" required><button>Rechercher</button></div></form></section>
 <section id="biblio" hidden></section>
-<section id="discussion" hidden><div><button id="nouv">Nouvelle</button> <button id="renom">Renommer</button> <button id="suppr">Supprimer</button></div>
-<div id="liste"></div><div id="fil" aria-live="polite"></div><p id="apercu" role="status"></p>
-<form id="envoi"><textarea id="saisie" rows="2" aria-label="Ton message" placeholder="Pose ta question sur le Code civil"></textarea>
-<button type="button" id="dicter" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M18 13v6M15 16h6"/></svg><span>Dicter</span></button><button type="button" id="vocal" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Vocal</span></button>
-<label class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><span>Photo</span><input id="photo" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="outil go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg><span>Envoyer</span></button></form></section>
+<section id="discussion" hidden>
+  <div class="chat-layout">
+    <aside id="chat-sidebar" aria-label="Historique des discussions">
+      <button id="nouv" class="nouvelle-discussion"><span aria-hidden="true">＋</span> Nouvelle discussion</button>
+      <p class="sidebar-titre">TES DISCUSSIONS</p>
+      <div id="liste"></div>
+    </aside>
+    <div class="chat-contenu">
+      <div class="chat-entete"><strong>Discussion</strong><span>Assistant Code civil</span></div>
+      <div id="fil" aria-live="polite"></div>
+      <p id="apercu" role="status"></p>
+      <form id="envoi"><textarea id="saisie" rows="2" aria-label="Ton message" placeholder="Pose ta question sur le Code civil"></textarea>
+      <button type="button" id="dicter" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M18 13v6M15 16h6"/></svg><span>Dicter</span></button><button type="button" id="vocal" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Vocal</span></button>
+      <label class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><span>Photo</span><input id="photo" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="outil go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg><span>Envoyer</span></button></form>
+    </div>
+  </div>
+</section>
 <p id="etat" role="status"></p><div id="res"></div>
 </main><script src="app.js"></script><script src="chat.js"></script></body></html>
