@@ -121,3 +121,7 @@ article:nth-child(2){animation-delay:.07s}article:nth-child(3){animation-delay:.
 #apercu{display:flex;flex-direction:column;gap:4px}
 #apercu:empty{display:none}
 #envoi button:disabled{opacity:.45;cursor:not-allowed}
+
+.identite-app{display:flex;align-items:center;gap:16px}
+.logo-app{width:68px;height:68px;flex:0 0 68px;border-radius:17px;box-shadow:0 5px 16px #0003}
+@media(max-width:480px){.logo-app{width:54px;height:54px;flex-basis:54px}.identite-app{gap:12px}}
