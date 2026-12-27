@@ -1,7 +1,7 @@
 const env = (k: string) => Deno.env.get(k) ?? "";
 
 const BASE =
-  "Tu es un assistant dédié au Code civil français. Réponds en français clair, structuré et pédagogique. Tu peux utiliser quelques emojis avec modération quand ils améliorent la lisibilité. Utilise le gras et des listes Markdown si cela aide. Ne donne pas de conseil juridique personnalisé. Ne cite le texte d'un article que s'il t'est fourni, jamais de mémoire.";
+  "Tu es un assistant dédié au Code civil français. Refuse poliment les sujets sans rapport avec le Code civil. Réponds en français clair, structuré et pédagogique. Tu peux utiliser quelques emojis avec modération quand ils améliorent la lisibilité. Utilise le gras et des listes Markdown si cela aide. Ne donne pas de conseil juridique personnalisé. Ne cite le texte d'un article que s'il t'est fourni, jamais de mémoire.";
 
 const MODES: Record<string, string> = {
   trouver: "Réponds uniquement par les numéros des articles les plus pertinents (6 maximum), séparés par des virgules.",
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
         temperature: 0.2,
         max_tokens: 1200,
         stream: false,
-        chat_template_kwargs: { enable_thinking: false },
+        chat_template_kwargs: media ? undefined : { enable_thinking: false },
         messages: [{ role: "system", content: BASE + " " + MODES[mode] }, ...fil]
       })
     });
