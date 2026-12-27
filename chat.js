@@ -17,6 +17,25 @@ const sauver = c => base("readwrite", s => s.put(c));
 let convs = [], conv, photo = "", audio = null, rec, reco, entendu = "", occupe = false;
 const neuve = () => ({ id: Date.now(), titre: "Nouvelle discussion", msgs: [] });
 
+function rendreTexte(source) {
+  const lignes = String(source ?? "").split(/\\r?\\n/);
+  let html = "", liste = [];
+  const inline = s => esc(s)
+    .replace(/\\*\\*(.+?)\\*\\*/g, "<strong>$1</strong>")
+    .replace(/\\*(.+?)\\*/g, "<em>$1</em>");
+  const fermer = () => { if (liste.length) { html += "<ul>" + liste.map(x => "<li>" + inline(x) + "</li>").join("") + "</ul>"; liste = []; } };
+  for (const ligne of lignes) {
+    const puce = ligne.match(/^\\s*[-*]\\s+(.+)/);
+    if (puce) { liste.push(puce[1]); continue; }
+    fermer();
+    if (!ligne.trim()) { html += '<div class="message-espace"></div>'; continue; }
+    const titre = ligne.match(/^\\s*#{1,3}\\s+(.+)/);
+    html += titre ? "<h4>" + inline(titre[1]) + "</h4>" : "<p>" + inline(ligne) + "</p>";
+  }
+  fermer();
+  return html;
+}
+
 function dessiner() {
   $("#liste").innerHTML = convs.map(c => `
     <div class="conversation-ligne ${c === conv ? "selectionnee" : ""}">
@@ -36,7 +55,7 @@ function dessiner() {
       ? [...new Set([...m.texte.matchAll(/articles? (\d+(?:-\d+)*)/gi)].map(x => x[1]))]
           .filter(parNum).map(n => `<button data-n="${n}">Lire l’article ${n}</button>`).join("")
       : "";
-    return `<div class="msg ${m.role}">${m.photo ? `<img src="${m.photo}" alt="Photo jointe">` : ""}${m.audio ? `<audio controls src="${URL.createObjectURL(m.audio)}"></audio>` : ""}<p>${esc(m.texte)}</p>${liens}</div>`;
+    return `<div class="msg ${m.role}">${m.photo ? `<img src="${m.photo}" alt="Photo jointe">` : ""}${m.audio ? `<audio controls src="${URL.createObjectURL(m.audio)}"></audio>` : ""}<div class="message-texte">${rendreTexte(m.texte)}</div>${liens}</div>`;
   }).join("") + (occupe ? '<div class="points" aria-label="Réponse en cours"><i></i><i></i><i></i></div>' : "");
   $("#fil").scrollTop = 1e9;
 }
