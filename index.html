@@ -6,6 +6,16 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
+<div id="pwa-intro" hidden aria-hidden="true">
+  <div class="pwa-intro-halo"></div>
+  <div class="pwa-intro-card">
+    <img src="logo.svg" alt="" class="pwa-intro-logo">
+    <span class="pwa-intro-kicker">VOTRE ESPACE JURIDIQUE</span>
+    <h1>Code civil</h1>
+    <p>Comprendre le droit, simplement.</p>
+    <span class="pwa-intro-loader"></span>
+  </div>
+</div>
 <div id="maintenance-gate" hidden><div class="maintenance-carte"><h1>Application en maintenance</h1><p>Je suis en train d’effectuer une mise à jour. Réessaie un peu plus tard.</p><form id="maintenance-unlock"><label for="maintenance-access-password">Mot de passe administrateur</label><input id="maintenance-access-password" type="password" autocomplete="current-password" required><button>Accéder à l’application</button><p id="maintenance-access-error" role="status"></p></form></div></div>
 <p class="avis">Site indépendant, non officiel. Seul Légifrance fait foi.</p>
 <header><button type="button" class="identite-app" id="accueil-logo" aria-label="Retour à la recherche"><img src="logo.svg" alt="" class="logo-app"><span class="identite-texte"><strong>Code civil</strong><span>Consultation et aide à la lecture</span></span></button></header>
