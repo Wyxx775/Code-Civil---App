@@ -4,6 +4,7 @@ create table if not exists public.chat_discussions (
   id bigint not null,
   titre text not null default 'Nouvelle discussion',
   msgs jsonb not null default '[]'::jsonb,
+  deleted boolean not null default false,
   updated_at timestamptz not null default now(),
   primary key (user_id, id)
 );
