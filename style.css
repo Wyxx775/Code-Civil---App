@@ -223,11 +223,11 @@ button.clic-animation{animation:clic-bouton .28s ease-out}
 @media(prefers-reduced-motion:reduce){#pwa-intro,.pwa-intro-card,.pwa-intro-logo,.pwa-intro-kicker,.pwa-intro-card h1,.pwa-intro-card p,.pwa-intro-loader,.pwa-intro-halo{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
 /* Correctif définitif de la barre système et de l'ouverture PWA */
-html{background:#09143d!important;min-height:100%;overscroll-behavior-y:none}
+html{background:#09143d!important;min-height:100%;overscroll-behavior-y:none} body{background:var(--f)!important}
 @media(display-mode:standalone){
  html,body{background:#09143d!important}
  body{padding-top:0!important;margin:0}
- header{padding-top:calc(22px + env(safe-area-inset-top))!important;background:linear-gradient(120deg,#0d1b52,#14286e 60%,#2a46a8)!important}
+ header{padding-top:16px!important;background:#fff!important;border-top:6px solid var(--b)!important}
  #pwa-intro{position:fixed;inset:0;min-height:100vh;min-height:100dvh;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));background:#09143d!important}
 }
 body{animation:none!important}
