@@ -53,7 +53,6 @@ async function envoyer() {
   audio = null;
   occupe = true;
   dessiner();
-  dessinerListe();
   let reponse;
   try {
     if (!texte && !m.photo) {
@@ -153,12 +152,19 @@ $("#photo").onchange = async e => {
 
 $("#envoi").onsubmit = e => { e.preventDefault(); envoyer(); };
 
+document.addEventListener("click", e => {
+  if (!e.target.closest(".conversation-ligne")) {
+    document.querySelectorAll(".conversation-actions").forEach(x => x.hidden = true);
+  }
+});
 $("#discussion").addEventListener("click", async e => {
   const b = e.target.closest("button");
   if (!b) return;
 
   if (b.dataset.menu) {
-    const menu = $(`[data-actions="${b.dataset.menu}"]`);
+    const id = b.dataset.menu;
+    const menu = $(`[data-actions="${id}"]`);
+    document.querySelectorAll(".conversation-actions").forEach(x => { if (x !== menu) x.hidden = true; });
     menu.hidden = !menu.hidden;
     return;
   }
