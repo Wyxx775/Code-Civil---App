@@ -2,12 +2,62 @@ const PROXY = "https://kusvezfhaioqvnevjfrw.supabase.co/functions/v1/ia";
 const SUPABASE_PUBLIC_KEY = "sb_publishable_9OTvDrvO5bmEPT-sl3AjaA_5NEV4-uG";
 const SRC = "https://datasets-server.huggingface.co/rows?dataset=louisbrulenaudet/code-civil&config=default&split=train&length=100&offset=";
 const METIERS = {
- "Notaire":[["Successions",720,892],["Donations et testaments",893,1099],["Régimes matrimoniaux",1387,1581],["Vente",1582,1701]],
- "Avocat":[["Divorce",229,309],["Contrats",1101,1231],["Responsabilité",1240,1253],["Prescription",2219,2279]],
- "Agent immobilier":[["Propriété",544,577],["Servitudes",637,710],["Vente",1582,1701],["Location",1708,1762]],
- "Travail social":[["Autorité parentale",371,387],["Protection des majeurs",414,495]],
- "Entrepreneur":[["Contrats",1101,1231],["Société",1832,1873],["Mandat",1984,2010]],
- "Banque":[["Prêt",1874,1914],["Cautionnement",2288,2320]]
+ "Notaire":{icone:"⚖️",desc:"Famille, patrimoine, actes et transmission.",cats:[
+  ["Successions et héritages",720,892,"Dévolution successorale, héritiers et partage"],
+  ["Donations et testaments",893,1100,"Transmettre ou organiser son patrimoine"],
+  ["Contrats de mariage",1387,1581,"Régimes matrimoniaux et communauté"],
+  ["Ventes immobilières",1582,1701,"Règles générales de la vente"],
+  ["Prêts et garanties",1874,1914,"Prêt, cautionnement et sûretés"]
+ ]},
+ "Avocat":{icone:"⚖️",desc:"Famille, contrats, responsabilité et litiges.",cats:[
+  ["Divorce et séparation",229,309,"Les différentes formes de divorce et leurs effets"],
+  ["Filiation et autorité parentale",310,387,"Filiation, droits et devoirs parentaux"],
+  ["Contrats et obligations",1100,1231,"Formation, exécution et effets des contrats"],
+  ["Responsabilité civile",1240,1254,"Dommages, faute et réparation"],
+  ["Propriété et possession",544,636,"Droit de propriété et démembrement"]
+ ]},
+ "Agent immobilier":{icone:"🏠",desc:"Transactions, propriété, voisinage et location.",cats:[
+  ["Propriété immobilière",544,577,"Attributs et limites du droit de propriété"],
+  ["Usufruit et usage",578,636,"Droits sur le bien d'autrui"],
+  ["Servitudes et voisinage",637,710,"Passage, écoulement et relations entre fonds"],
+  ["Vente immobilière",1582,1701,"Règles civiles de la vente"],
+  ["Baux et location",1708,1762,"Louage de choses et obligations des parties"]
+ ]},
+ "Travail social":{icone:"🤝",desc:"Protection des personnes, famille et vulnérabilité.",cats:[
+  ["Filiation",310,342,"Établissement et contestation de la filiation"],
+  ["Autorité parentale",371,387,"Exercice et protection de l'enfant"],
+  ["Minorité et tutelle",388,413,"Administration légale et tutelle des mineurs"],
+  ["Protection des majeurs",414,515,"Sauvegarde, curatelle et tutelle"],
+  ["Obligations alimentaires",205,211,"Obligations entre membres de la famille"]
+ ]},
+ "Entrepreneur":{icone:"💼",desc:"Contrats, responsabilité, mandat et financement.",cats:[
+  ["Contrats commerciaux (droit civil)",1100,1231,"Règles civiles générales des contrats"],
+  ["Responsabilité civile",1240,1254,"Réparation des dommages"],
+  ["Sociétés civiles",1832,1873,"Constitution et fonctionnement des sociétés"],
+  ["Mandat et représentation",1984,2010,"Agir au nom et pour le compte d'autrui"],
+  ["Prêts",1874,1914,"Prêt à usage et prêt de consommation"]
+ ]},
+ "Banque et assurance":{icone:"🏦",desc:"Crédit, garanties, paiement et obligations.",cats:[
+  ["Prêt",1874,1914,"Prêt à usage et prêt de consommation"],
+  ["Cautionnement",2288,2320,"Engagement d'une caution"],
+  ["Paiement",1342,1346,"Exécution de l'obligation"],
+  ["Contrats et obligations",1100,1231,"Naissance et exécution des obligations"],
+  ["Responsabilité civile",1240,1254,"Responsabilité et réparation"]
+ ]},
+ "Gestionnaire de patrimoine":{icone:"📊",desc:"Patrimoine familial, propriété et transmission.",cats:[
+  ["Régimes matrimoniaux",1387,1581,"Organisation patrimoniale du couple"],
+  ["Successions",720,892,"Transmission du patrimoine"],
+  ["Donations et testaments",893,1100,"Libéralités et dernières volontés"],
+  ["Usufruit et nue-propriété",578,636,"Démembrement de propriété"],
+  ["Vente",1582,1701,"Cession de biens"]
+ ]},
+ "Commissaire de justice":{icone:"📜",desc:"Obligations, preuves, exécution et responsabilité.",cats:[
+  ["Preuve des obligations",1353,1386,"Charge et modes de preuve"],
+  ["Paiement et exécution",1342,1346,"Exécution des obligations"],
+  ["Responsabilité civile",1240,1254,"Dommages et réparation"],
+  ["Contrats",1100,1231,"Obligations contractuelles"],
+  ["Propriété et possession",544,636,"Droits réels et possession"]
+ ]}
 };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -82,14 +132,70 @@ async function chercher(q) {
   return candidats.slice(0, 10).map(x => x.a);
 }
 $("#f").onsubmit = async e => { e.preventDefault(); if (!ARTS.length) return; $("#etat").textContent = ""; afficher(await chercher($("#q").value)); };
-$("#biblio").innerHTML = Object.entries(METIERS).map(([m, l]) => `<h3>${m}</h3>` + l.map(([t, a, b]) => `<button data-a="${a}" data-b="${b}">${t}</button>`).join("")).join("");
+function afficherBibliotheque() {
+  $("#biblio").innerHTML = `
+    <div class="biblio-entete">
+      <span class="biblio-surtitre">BIBLIOTHÈQUE JURIDIQUE</span>
+      <h2>Choisis ton métier</h2>
+      <p>Retrouve les grands thèmes du Code civil utiles à ton activité.</p>
+    </div>
+    <div class="metiers-grille">${Object.entries(METIERS).map(([nom,m]) => `
+      <button class="metier-carte" data-metier="${esc(nom)}">
+        <span class="metier-icone">${m.icone}</span>
+        <span class="metier-nom">${esc(nom)}</span>
+        <span class="metier-desc">${esc(m.desc)}</span>
+        <span class="metier-bas">${m.cats.length} rubriques <b>→</b></span>
+      </button>`).join("")}</div>`;
+}
+function ouvrirMetier(nom) {
+  const m = METIERS[nom];
+  if (!m) return;
+  $("#biblio").innerHTML = `
+    <button class="retour-biblio" data-retour>← Tous les métiers</button>
+    <div class="biblio-entete metier-detail-entete">
+      <span class="metier-icone grand">${m.icone}</span>
+      <span class="biblio-surtitre">BIBLIOTHÈQUE PAR MÉTIER</span>
+      <h2>${esc(nom)}</h2><p>${esc(m.desc)}</p>
+    </div>
+    <div class="rubriques-grille">${m.cats.map((c,i)=>`
+      <button class="rubrique-carte" data-cat="${i}" data-metier-actif="${esc(nom)}">
+        <span class="rubrique-num">0${i+1}</span>
+        <strong>${esc(c[0])}</strong>
+        <span>${esc(c[3])}</span>
+        <small>Articles ${c[1]} à ${c[2]}</small>
+        <b>Consulter les articles →</b>
+      </button>`).join("")}</div>`;
+}
+function ouvrirRubrique(nom, index) {
+  const c = METIERS[nom]?.cats[index];
+  if (!c) return;
+  const list = ARTS.filter(a => { const n = parseInt(a.num,10); return n >= c[1] && n <= c[2]; });
+  $("#biblio").innerHTML = `
+    <button class="retour-biblio" data-metier-retour="${esc(nom)}">← Retour à ${esc(nom)}</button>
+    <div class="biblio-entete">
+      <span class="biblio-surtitre">${esc(nom.toUpperCase())}</span>
+      <h2>${esc(c[0])}</h2><p>${esc(c[3])}</p>
+      <span class="compteur-articles">${list.length} articles disponibles dans cette rubrique</span>
+    </div>
+    <div class="biblio-articles">${list.map(a => `
+      <article class="article-biblio"><h3>Article ${esc(a.num)}</h3>
+      <div class="ou">${esc(a.ou)}</div><blockquote>${esc(a.texte)}</blockquote>
+      <a href="https://www.legifrance.gouv.fr/codes/article_lc/${esc(a.id)}" target="_blank" rel="noopener">Vérifier sur Légifrance ↗</a>
+      <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article disponible dans cette rubrique.</p>"}</div>`;
+  $("#biblio").scrollIntoView({behavior:"smooth",block:"start"});
+}
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.v) {
     for (const s of ["recherche", "biblio", "discussion"]) $("#" + s).hidden = s !== d.v;
+    if (d.v === "biblio") afficherBibliotheque();
     document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b)); $("#res").innerHTML = "";
   }
+  if (d.metier) { ouvrirMetier(d.metier); return; }
+  if (d.cat !== undefined) { ouvrirRubrique(b.dataset.metierActif, +d.cat); return; }
+  if (b.hasAttribute("data-retour")) { afficherBibliotheque(); return; }
+  if (d.metierRetour) { ouvrirMetier(d.metierRetour); return; }
   if (d.a) { afficher(ARTS.filter(x => { const n = parseInt(x.num); return n >= +d.a && n <= +d.b; })); $("#res").scrollIntoView(); }
   if (d.exp) {
     const a = ARTS.find(x => x.id === d.exp), p = b.parentElement; p.className = "ia"; p.textContent = "Rédaction en cours…";
