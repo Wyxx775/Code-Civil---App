@@ -56,12 +56,12 @@ async function ia(mode, question, article, messages) {
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
-  const n = q.trim().match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+(?:-\\d+)*)$/i);
+  const n = q.trim().match(/^(?:art(?:icle)?\.?\s*)?(\d+(?:-\d+)*)$/i);
   if (n) return [parNum(n[1])].filter(Boolean);
 
   // Priorité aux intitulés officiels : une recherche « divorce » doit
   // renvoyer directement les articles du titre consacré au divorce.
-  const mots = norm(q).split(/\\W+/).filter(m =>
+  const mots = norm(q).split(/\W+/).filter(m =>
     m.length > 3 && !["quels", "quelles", "parlent", "parler", "article", "articles", "dans", "pour"].includes(m)
   );
   if (!mots.length) return [];
