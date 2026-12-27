@@ -197,7 +197,7 @@ function ouvrirRubrique(nom, index) {
     </div>
     <div class="biblio-articles">${list.map(a => `
       <article class="article-biblio"><h3>Article ${esc(a.num)}</h3>
-      <div class="ou">${esc(a.ou)}</div><blockquote>${esc(a.texte)}</blockquote>
+      <div class="ou">${esc(texteBrut(a.ou))}</div><blockquote>${esc(a.texte)}</blockquote>
       <a href="https://www.legifrance.gouv.fr/codes/article_lc/${esc(a.id)}" target="_blank" rel="noopener">Vérifier sur Légifrance ↗</a>
       <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article disponible dans cette rubrique.</p>"}</div>`;
   $("#biblio").scrollIntoView({behavior:"smooth",block:"start"});
