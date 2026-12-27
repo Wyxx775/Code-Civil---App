@@ -18,18 +18,18 @@ let convs = [], conv, photo = "", audio = null, rec, reco, entendu = "", occupe 
 const neuve = () => ({ id: Date.now(), titre: "Nouvelle discussion", msgs: [] });
 
 function rendreTexte(source) {
-  const lignes = String(source ?? "").split(/\\r?\\n/);
+  const lignes = String(source ?? "").split(/\r?\n/);
   let html = "", liste = [];
   const inline = s => esc(s)
-    .replace(/\\*\\*(.+?)\\*\\*/g, "<strong>$1</strong>")
-    .replace(/\\*(.+?)\\*/g, "<em>$1</em>");
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>");
   const fermer = () => { if (liste.length) { html += "<ul>" + liste.map(x => "<li>" + inline(x) + "</li>").join("") + "</ul>"; liste = []; } };
   for (const ligne of lignes) {
-    const puce = ligne.match(/^\\s*[-*]\\s+(.+)/);
+    const puce = ligne.match(/^\s*[-*]\s+(.+)/);
     if (puce) { liste.push(puce[1]); continue; }
     fermer();
     if (!ligne.trim()) { html += '<div class="message-espace"></div>'; continue; }
-    const titre = ligne.match(/^\\s*#{1,3}\\s+(.+)/);
+    const titre = ligne.match(/^\s*#{1,3}\s+(.+)/);
     html += titre ? "<h4>" + inline(titre[1]) + "</h4>" : "<p>" + inline(ligne) + "</p>";
   }
   fermer();
