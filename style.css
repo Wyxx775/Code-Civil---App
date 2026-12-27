@@ -168,3 +168,5 @@ nav button{transition:background .25s,border-color .25s,transform .2s}nav button
 #parametres #reglages-ia{margin-top:0}
 @media(max-width:720px){.chat-entete{align-items:flex-start}.chat-entete>div{max-width:65%}}
 @keyframes entree-app{from{opacity:0}to{opacity:1}}
+
+.msg{display:flex;flex-direction:column;gap:6px;padding:11px 14px;margin-bottom:16px;line-height:1.55}.msg-auteur{font-size:11px;font-weight:800;letter-spacing:.03em;opacity:.72}.msg.assistant .msg-auteur{color:#14286e}.msg.user .msg-auteur{color:#fff}.msg .message-texte{overflow-wrap:anywhere}.msg .message-texte p{margin:0 0 8px}.msg .message-texte p:last-child{margin-bottom:0}
