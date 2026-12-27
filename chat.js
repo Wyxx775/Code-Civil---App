@@ -1,225 +1,25 @@
 // Discussions enregistrées localement dans IndexedDB
-const db = new Promise((ok, ko) => {
-  const r = indexedDB.open("discussions", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("c", { keyPath: "id" });
-  r.onsuccess = () => ok(r.result);
-  r.onerror = () => ko(r.error);
-});
-const base = async (mode, f) => {
-  const d = await db;
-  return new Promise((ok, ko) => {
-    const r = f(d.transaction("c", mode).objectStore("c"));
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => ko(r.error);
-  });
-};
-const sauver = c => base("readwrite", s => s.put(c));
-let convs = [], conv, photo = "", audio = null, rec, reco, entendu = "", occupe = false;
-const neuve = () => ({ id: Date.now(), titre: "Nouvelle discussion", msgs: [] });
-
-function rendreTexte(source) {
-  const lignes = String(source ?? "").split(/\r?\n/);
-  let html = "", liste = [];
-  const inline = s => esc(s)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*(.+?)\*/g, "<em>$1</em>");
-  const fermer = () => { if (liste.length) { html += "<ul>" + liste.map(x => "<li>" + inline(x) + "</li>").join("") + "</ul>"; liste = []; } };
-  for (const ligne of lignes) {
-    const puce = ligne.match(/^\s*[-*]\s+(.+)/);
-    if (puce) { liste.push(puce[1]); continue; }
-    fermer();
-    if (!ligne.trim()) { html += '<div class="message-espace"></div>'; continue; }
-    const titre = ligne.match(/^\s*#{1,3}\s+(.+)/);
-    html += titre ? "<h4>" + inline(titre[1]) + "</h4>" : "<p>" + inline(ligne) + "</p>";
-  }
-  fermer();
-  return html;
-}
-
-function dessiner() {
-  $("#liste").innerHTML = convs.map(c => `
-    <div class="conversation-ligne ${c === conv ? "selectionnee" : ""}">
-      <button class="conversation-ouvrir" data-c="${c.id}" title="${esc(c.titre)}">
-        <span class="conversation-icone" aria-hidden="true">▤</span>
-        <span class="conversation-titre">${esc(c.titre)}</span>
-      </button>
-      <button class="conversation-menu" data-menu="${c.id}" aria-label="Actions pour ${esc(c.titre)}" title="Renommer ou supprimer">⋯</button>
-      <div class="conversation-actions" data-actions="${c.id}" hidden>
-        <button data-rename="${c.id}">Renommer</button>
-        <button data-delete="${c.id}" class="danger">Supprimer</button>
-      </div>
-    </div>`).join("") || '<p class="liste-vide">Tes discussions apparaîtront ici.</p>';
-
-  $("#fil").innerHTML = conv.msgs.map(m => {
-    const liens = m.role === "assistant"
-      ? [...new Set([...m.texte.matchAll(/articles? (\d+(?:-\d+)*)/gi)].map(x => x[1]))]
-          .filter(parNum).map(n => `<button data-n="${n}">Lire l’article ${n}</button>`).join("")
-      : "";
-    return `<div class="msg ${m.role}">${m.photo ? `<img src="${m.photo}" alt="Photo jointe">` : ""}${m.audio ? `<audio controls src="${URL.createObjectURL(m.audio)}"></audio>` : ""}<div class="message-texte">${rendreTexte(m.texte)}</div>${liens}</div>`;
-  }).join("") + (occupe ? '<div class="points" aria-label="Réponse en cours"><i></i><i></i><i></i></div>' : "");
-  $("#fil").scrollTop = 1e9;
-}
-
-async function envoyer() {
-  const texte = $("#saisie").value.trim() || entendu;
-  if (occupe || (!texte && !photo && !audio)) return;
-  const c = conv, m = { role: "user", texte, photo, audio };
-  if (!c.msgs.length && texte) c.titre = texte.slice(0, 38);
-  c.msgs.push(m);
-  $("#saisie").value = "";
-  $("#apercu").textContent = "";
-  photo = entendu = "";
-  audio = null;
-  occupe = true;
-  dessiner();
-  let reponse;
-  try {
-    if (!texte && !m.photo) {
-      reponse = "Je n’ai pas pu transcrire ce message vocal. Utilise la dictée ou écris ta question.";
-    } else {
-      const messages = c.msgs.slice(-8).map(x => ({ role: x.role, texte: x.texte, photo: x.photo }));
-      const cites = [...texte.matchAll(/(?:article|art\.?)\s*(\d+(?:-\d+)*)/gi)].map(x => parNum(x[1])).filter(Boolean);
-      if (cites.length && messages.length) {
-        messages.at(-1).texte += "\n\nTexte officiel :\n" + cites.map(a => a.num + " : " + a.texte).join("\n");
-      }
-      reponse = await ia("discuter", "", "", messages);
-    }
-  } catch (e) { reponse = e.message; }
-  c.msgs.push({ role: "assistant", texte: reponse });
-  occupe = false;
-  await sauver(c);
-  dessiner();
-  dessinerListe();
-}
-
-function dessinerListe() {
-  $("#liste").innerHTML = convs.map(c => `
-    <div class="conversation-ligne ${c === conv ? "selectionnee" : ""}">
-      <button class="conversation-ouvrir" data-c="${c.id}" title="${esc(c.titre)}">
-        <span class="conversation-icone" aria-hidden="true">▤</span>
-        <span class="conversation-titre">${esc(c.titre)}</span>
-      </button>
-      <button class="conversation-menu" data-menu="${c.id}" aria-label="Actions pour ${esc(c.titre)}" title="Renommer ou supprimer">⋯</button>
-      <div class="conversation-actions" data-actions="${c.id}" hidden>
-        <button data-rename="${c.id}">Renommer</button>
-        <button data-delete="${c.id}" class="danger">Supprimer</button>
-      </div>
-    </div>`).join("") || '<p class="liste-vide">Tes discussions apparaîtront ici.</p>';
-}
-
-const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
-function ecouter(surTexte, fin) {
-  if (!Reco) return null;
-  const r = new Reco();
-  r.lang = "fr-FR";
-  r.continuous = true;
-  r.onresult = e => surTexte([...e.results].map(x => x[0].transcript).join(" "));
-  r.onend = fin;
-  r.start();
-  return r;
-}
-
-$("#dicter").onclick = e => {
-  if (reco) return reco.stop();
-  const b = e.currentTarget, avant = $("#saisie").value;
-  reco = ecouter(t => $("#saisie").value = (avant + " " + t).trim(), () => {
-    reco = null;
-    b.classList.remove("actif");
-  });
-  if (reco) b.classList.add("actif");
-  else $("#apercu").textContent = "Dictée non disponible sur ce navigateur.";
-};
-
-$("#vocal").onclick = async e => {
-  const b = e.currentTarget;
-  if (rec) return rec.stop();
-  try {
-    const flux = await navigator.mediaDevices.getUserMedia({ audio: true }), morceaux = [];
-    rec = new MediaRecorder(flux);
-    entendu = "";
-    const tr = ecouter(t => entendu = t);
-    rec.ondataavailable = x => morceaux.push(x.data);
-    rec.onstop = () => {
-      tr?.stop();
-      flux.getTracks().forEach(t => t.stop());
-      b.classList.remove("actif");
-      audio = new Blob(morceaux, { type: rec.mimeType });
-      rec = null;
-      setTimeout(envoyer, 800);
-    };
-    rec.start();
-    b.classList.add("actif");
-  } catch { $("#apercu").textContent = "Micro refusé ou indisponible."; }
-};
-
-$("#photo").onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  const img = await createImageBitmap(f), cv = document.createElement("canvas");
-  let taille = 1024;
-  do {
-    const k = Math.min(1, taille / Math.max(img.width, img.height));
-    cv.width = img.width * k;
-    cv.height = img.height * k;
-    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    photo = cv.toDataURL("image/jpeg", .7);
-    taille *= .8;
-  } while (photo.length >= 180000);
-  $("#apercu").innerHTML = `<img src="${photo}" alt="Photo à envoyer"> <button type="button" id="oter">Retirer</button>`;
-  e.target.value = "";
-};
-
-$("#envoi").onsubmit = e => { e.preventDefault(); envoyer(); };
-
-document.addEventListener("click", e => {
-  if (!e.target.closest(".conversation-ligne")) {
-    document.querySelectorAll(".conversation-actions").forEach(x => x.hidden = true);
-  }
-});
-$("#discussion").addEventListener("click", async e => {
-  const b = e.target.closest("button");
-  if (!b) return;
-
-  if (b.dataset.menu) {
-    const id = b.dataset.menu;
-    const menu = $(`[data-actions="${id}"]`);
-    document.querySelectorAll(".conversation-actions").forEach(x => { if (x !== menu) x.hidden = true; });
-    menu.hidden = !menu.hidden;
-    return;
-  }
-  if (b.dataset.c) {
-    conv = convs.find(c => c.id === +b.dataset.c);
-  } else if (b.id === "nouv") {
-    conv = neuve();
-    convs.unshift(conv);
-    await sauver(conv);
-  } else if (b.dataset.rename) {
-    const c = convs.find(x => x.id === +b.dataset.rename);
-    const t = prompt("Nouveau nom de la discussion", c?.titre ?? "");
-    if (t?.trim()) { c.titre = t.trim().slice(0, 80); await sauver(c); }
-  } else if (b.dataset.delete) {
-    const c = convs.find(x => x.id === +b.dataset.delete);
-    if (!c || !confirm(`Supprimer « ${c.titre} » définitivement ?`)) return;
-    await base("readwrite", s => s.delete(c.id));
-    convs = convs.filter(x => x !== c);
-    if (!convs.length) convs = [neuve()];
-    if (conv === c) conv = convs[0];
-  } else if (b.id === "oter") {
-    photo = "";
-    $("#apercu").textContent = "";
-  } else if (b.dataset.n) {
-    $('[data-v="recherche"]').click();
-    afficher([parNum(b.dataset.n)]);
-    return;
-  } else return;
-
-  dessiner();
-}
-
-);
-base("readonly", s => s.getAll()).then(l => {
-  convs = l.reverse();
-  if (!convs.length) convs = [neuve()];
-  conv = convs[0];
-  dessiner();
-});
+const db=new Promise((ok,ko)=>{const r=indexedDB.open("discussions",1);r.onupgradeneeded=()=>r.result.createObjectStore("c",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});
+const base=async(mode,f)=>{const d=await db;return new Promise((ok,ko)=>{const r=f(d.transaction("c",mode).objectStore("c"));r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});};
+const sauver=c=>base("readwrite",s=>s.put(c));
+let convs=[],conv,photo="",audio=null,rec=null,enregistrement="",fluxMicro=null,occupe=false;
+const urlsAudio=new WeakMap(),neuve=()=>({id:Date.now(),titre:"Nouvelle discussion",msgs:[]});
+const pref=nom=>localStorage.getItem("cc-"+nom)!=="false",imagesAutorisees=()=>pref("images"),audioAutorise=()=>pref("audio");
+function rendreTexte(source){const lignes=String(source??"").split(/\r?\n/);let html="",liste=[];const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>");const fermer=()=>{if(liste.length){html+="<ul>"+liste.map(x=>"<li>"+inline(x)+"</li>").join("")+"</ul>";liste=[];}};for(const ligne of lignes){const puce=ligne.match(/^\s*[-*]\s+(.+)/);if(puce){liste.push(puce[1]);continue;}fermer();if(!ligne.trim()){html+='<div class="message-espace"></div>';continue;}const titre=ligne.match(/^\s*#{1,3}\s+(.+)/);html+=titre?"<h4>"+inline(titre[1])+"</h4>":"<p>"+inline(ligne)+"</p>";}fermer();return html;}
+function urlAudio(m){if(!urlsAudio.has(m))urlsAudio.set(m,URL.createObjectURL(m.audio));return urlsAudio.get(m);}
+function apercu(){const morceaux=[];if(photo)morceaux.push('<div class="piece-joint"><img src="'+photo+'" alt="Photo à envoyer"><button type="button" id="oter-photo">Retirer</button></div>');if(audio){const url=URL.createObjectURL(audio);morceaux.push('<div class="piece-joint vocal-apercu"><audio controls src="'+url+'"></audio><button type="button" id="oter-audio">Supprimer le vocal</button></div>');}$("#apercu").innerHTML=morceaux.join("");}
+function dessiner(){$("#liste").innerHTML=convs.map(c=>'<div class="conversation-ligne '+(c===conv?"selectionnee":"")+'"><button class="conversation-ouvrir" data-c="'+c.id+'" title="'+esc(c.titre)+'"><span class="conversation-icone" aria-hidden="true">▤</span><span class="conversation-titre">'+esc(c.titre)+'</span></button><button class="conversation-menu" data-menu="'+c.id+'" aria-label="Actions pour '+esc(c.titre)+'" title="Renommer ou supprimer">⋯</button><div class="conversation-actions" data-actions="'+c.id+'" hidden><button data-rename="'+c.id+'">Renommer</button><button data-delete="'+c.id+'" class="danger">Supprimer</button></div></div>').join("")||'<p class="liste-vide">Tes discussions apparaîtront ici.</p>';$("#fil").innerHTML=conv.msgs.map(m=>{const liens=m.role==="assistant"?[...new Set([...m.texte.matchAll(/articles? (\d+(?:-\d+)*)/gi)].map(x=>x[1]))].filter(parNum).map(n=>'<button data-n="'+n+'">Lire l’article '+n+'</button>').join(""):"";return '<div class="msg '+m.role+'">'+(m.photo?'<img src="'+m.photo+'" alt="Photo jointe">':"")+(m.audio?'<audio controls src="'+urlAudio(m)+'"></audio>':"")+'<div class="message-texte">'+rendreTexte(m.texte)+'</div>'+liens+'</div>';}).join("")+(occupe?'<div class="points" aria-label="Réponse en cours"><i></i><i></i><i></i></div>':"");$("#fil").scrollTop=1e9;apercu();}
+function blobEnDataURL(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(blob);});}
+async function wavDataURL(blob){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return blobEnDataURL(blob);const ctx=new AC();try{const buffer=await ctx.decodeAudioData((await blob.arrayBuffer()).slice(0)),rate=16000,len=Math.ceil(buffer.duration*rate),mono=new Float32Array(len);for(let ch=0;ch<buffer.numberOfChannels;ch++){const canal=buffer.getChannelData(ch);for(let i=0;i<len;i++){const pos=i*buffer.sampleRate/rate,bas=Math.floor(pos),frac=pos-bas,val=(canal[bas]||0)*(1-frac)+(canal[Math.min(bas+1,canal.length-1)]||0)*frac;mono[i]+=val/buffer.numberOfChannels;}}const wav=new ArrayBuffer(44+len*2),v=new DataView(wav),str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};str(0,"RIFF");v.setUint32(4,36+len*2,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,len*2,true);for(let i=0;i<len;i++){const x=Math.max(-1,Math.min(1,mono[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true);}return blobEnDataURL(new Blob([wav],{type:"audio/wav"}));}finally{ctx.close();}}
+async function demarrerMicro(type){if(!audioAutorise()){$("#apercu").textContent="Le traitement audio est désactivé dans les réglages IA.";return;}try{fluxMicro=await navigator.mediaDevices.getUserMedia({audio:true});const options={};if(MediaRecorder.isTypeSupported("audio/webm;codecs=opus"))options.mimeType="audio/webm;codecs=opus";else if(MediaRecorder.isTypeSupported("audio/mp4"))options.mimeType="audio/mp4";rec=new MediaRecorder(fluxMicro,options);const morceaux=[];enregistrement=type;rec.ondataavailable=e=>{if(e.data.size)morceaux.push(e.data);};rec.onstop=async()=>{fluxMicro?.getTracks().forEach(t=>t.stop());fluxMicro=null;const blob=new Blob(morceaux,{type:rec?.mimeType||morceaux[0]?.type||"audio/webm"}),termine=enregistrement;rec=null;enregistrement="";$("#dicter").classList.remove("actif");$("#vocal").classList.remove("actif");if(termine==="vocal"){audio=blob;apercu();$("#apercu").insertAdjacentHTML("afterbegin",'<span class="statut-audio">Vocal prêt : écoute-le avant de l’envoyer.</span>');}else{$("#apercu").textContent="Transcription en cours…";try{const texte=await ia("transcrire","","",[],await wavDataURL(blob));$("#saisie").value=($("#saisie").value.trim()?$("#saisie").value.trim()+" ":"")+texte.trim();$("#apercu").textContent="Dictée ajoutée au message. Tu peux la corriger avant de l’envoyer.";$("#saisie").focus();}catch(err){$("#apercu").textContent="Transcription impossible : "+err.message;}}};rec.start();$("#"+(type==="dictee"?"dicter":"vocal")).classList.add("actif");$("#apercu").textContent=type==="dictee"?"Dictée en cours… Appuie sur Arrêter pour récupérer le texte.":"Enregistrement en cours… Appuie sur Arrêter quand tu as terminé.";}catch(e){enregistrement="";$("#apercu").textContent="Micro refusé ou indisponible : vérifie l’autorisation du navigateur.";}}
+function arreterMicro(){if(rec&&rec.state!=="inactive")rec.stop();}
+async function envoyer(){const texte=$("#saisie").value.trim();if(occupe||(!texte&&!photo&&!audio))return;if(photo&&!imagesAutorisees()){$("#apercu").textContent="L’analyse des images est désactivée dans les réglages IA.";return;}if(audio&&!audioAutorise()){$("#apercu").textContent="Le traitement audio est désactivé dans les réglages IA.";return;}const c=conv,m={role:"user",texte:texte||(photo?"Analyse cette image en lien avec le Code civil français.":"Analyse ce message vocal et réponds à la question qu’il contient."),photo,audio};if(!c.msgs.length&&m.texte)c.titre=m.texte.slice(0,38);c.msgs.push(m);$("#saisie").value="";photo="";audio=null;$("#photo").value="";$("#apercu").textContent="";occupe=true;dessiner();let reponse;try{const messages=[];for(const x of c.msgs.slice(-8))messages.push({role:x.role,texte:x.texte,photo:x.photo||"",audio:x.audio?await wavDataURL(x.audio):""});const cites=[...m.texte.matchAll(/(?:article|art\.?)\s*(\d+(?:-\d+)*)/gi)].map(x=>parNum(x[1])).filter(Boolean);if(cites.length&&messages.length)messages.at(-1).texte+="\n\nTexte officiel fourni :\n"+cites.map(a=>a.num+" : "+a.texte).join("\n");reponse=await ia("discuter","","",messages);}catch(e){reponse=e.message;}c.msgs.push({role:"assistant",texte:reponse});occupe=false;await sauver(c);dessiner();}
+$("#dicter").onclick=()=>enregistrement==="dictee"?arreterMicro():enregistrement?arreterMicro():demarrerMicro("dictee");
+$("#vocal").onclick=()=>enregistrement==="vocal"?arreterMicro():enregistrement?arreterMicro():demarrerMicro("vocal");
+$("#photo").onchange=async e=>{if(!imagesAutorisees()){$("#apercu").textContent="L’analyse des images est désactivée dans les réglages IA.";e.target.value="";return;}const f=e.target.files[0];if(!f)return;try{const img=await createImageBitmap(f),cv=document.createElement("canvas");let taille=1200;do{const k=Math.min(1,taille/Math.max(img.width,img.height));cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);photo=cv.toDataURL("image/jpeg",.78);taille*=.8;}while(photo.length>=450000);apercu();e.target.value="";}catch{$("#apercu").textContent="Impossible de lire cette image.";}}; 
+$("#envoi").onsubmit=e=>{e.preventDefault();envoyer();};
+$("#reglages-ia").addEventListener("change",e=>{if(!e.target.matches("[data-pref]"))return;localStorage.setItem("cc-"+e.target.dataset.pref,String(e.target.checked));$("#photo").disabled=!imagesAutorisees();$("#dicter").disabled=$("#vocal").disabled=!audioAutorise();$("#etat-config-ia").textContent="Préférences enregistrées sur cet appareil.";});
+$("#config-ia").onclick=()=>{$("#reglages-ia").hidden=!$("#reglages-ia").hidden;};
+$("#discussion").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.menu){const menu=$('[data-actions="'+b.dataset.menu+'"]');document.querySelectorAll(".conversation-actions").forEach(x=>{if(x!==menu)x.hidden=true;});menu.hidden=!menu.hidden;return;}if(b.dataset.c){conv=convs.find(c=>c.id===+b.dataset.c);}else if(b.id==="nouv"){conv=neuve();convs.unshift(conv);await sauver(conv);}else if(b.dataset.rename){const c=convs.find(x=>x.id===+b.dataset.rename),t=prompt("Nouveau nom de la discussion",c?.titre??"");if(t?.trim()){c.titre=t.trim().slice(0,80);await sauver(c);}}else if(b.dataset.delete){const c=convs.find(x=>x.id===+b.dataset.delete);if(!c||!confirm("Supprimer « "+c.titre+" » définitivement ?"))return;await base("readwrite",s=>s.delete(c.id));convs=convs.filter(x=>x!==c);if(!convs.length)convs=[neuve()];if(conv===c)conv=convs[0];}else if(b.id==="oter-photo"){photo="";}else if(b.id==="oter-audio"){audio=null;}else if(b.dataset.n){$('[data-v="recherche"]').click();afficher([parNum(b.dataset.n)]);return;}else return;dessiner();});
+document.addEventListener("click",e=>{if(!e.target.closest(".conversation-ligne"))document.querySelectorAll(".conversation-actions").forEach(x=>x.hidden=true);});
+base("readonly",s=>s.getAll()).then(l=>{convs=l.reverse();if(!convs.length)convs=[neuve()];conv=convs[0];$("#vision-images").checked=imagesAutorisees();$("#vision-audio").checked=audioAutorise();$("#photo").disabled=!imagesAutorisees();$("#dicter").disabled=$("#vocal").disabled=!audioAutorise();dessiner();});
