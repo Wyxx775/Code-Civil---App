@@ -61,6 +61,15 @@ const METIERS = {
 };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const texteBrut = s => String(s ?? "").replace(/&gt;|&#62;|&#x3e;/gi, "›").replace(/&lt;|&#60;|&#x3c;/gi, "‹").replace(/&amp;/gi, "&");
+function markdownHTML(source) {
+  const brut = String(source ?? "").replace(/\\\\/g, "\n").replace(/\\([*_`])/g, "$1");
+  const lignes = brut.split(/\r?\n/); let html = "", liste = [];
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const fermer = () => { if (liste.length) { html += "<ul>" + liste.map(x => "<li>" + inline(x) + "</li>").join("") + "</ul>"; liste = []; } };
+  for (const ligne of lignes) { const puce = ligne.match(/^\s*[-*]\s+(.+)/); if (puce) { liste.push(puce[1]); continue; } fermer(); if (!ligne.trim()) continue; const titre = ligne.match(/^\s*#{1,3}\s+(.+)/); html += titre ? "<h4>" + inline(titre[1]) + "</h4>" : "<p>" + inline(ligne) + "</p>"; }
+  fermer(); return html;
+}
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 let ARTS = [];
 
@@ -88,7 +97,7 @@ async function charger() {
 }
 function afficher(list) {
   $("#res").innerHTML = list.map(a => `<article><h2>Article ${esc(a.num)}</h2>
-  <div class="ou">${esc(a.ou)}</div><blockquote>${esc(a.texte)}</blockquote>
+  <div class="ou">${esc(texteBrut(a.ou))}</div><blockquote>${esc(a.texte)}</blockquote>
   <a href="https://www.legifrance.gouv.fr/codes/article_lc/${esc(a.id)}" target="_blank" rel="noopener">Vérifier sur Légifrance</a>
   <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article trouvé. Essaie d’autres mots.</p>";
 }
@@ -197,9 +206,9 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.v) {
-    for (const s of ["recherche", "biblio", "discussion"]) $("#" + s).hidden = s !== d.v;
+    for (const s of ["recherche", "biblio", "discussion", "parametres"]) $("#" + s).hidden = s !== d.v;
     if (d.v === "biblio") afficherBibliotheque();
-    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b)); $("#res").innerHTML = "";
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b)); $("#res").innerHTML = ""; if (d.v === "parametres") $("#parametres").scrollIntoView({behavior:"smooth",block:"start"});
   }
   if (d.metier) { ouvrirMetier(d.metier); return; }
   if (d.cat !== undefined) { ouvrirRubrique(b.dataset.metierActif, +d.cat); return; }
@@ -207,9 +216,15 @@ document.addEventListener("click", async e => {
   if (d.metierRetour) { ouvrirMetier(d.metierRetour); return; }
   if (d.a) { afficher(ARTS.filter(x => { const n = parseInt(x.num); return n >= +d.a && n <= +d.b; })); $("#res").scrollIntoView(); }
   if (d.exp) {
-    const a = ARTS.find(x => x.id === d.exp), p = b.parentElement; p.className = "ia"; p.textContent = "Rédaction en cours…";
-    try { p.textContent = "Explication générée par IA, à vérifier :\n" + await ia("expliquer", "", `Article ${a.num} : ${a.texte}`); }
-    catch (err) { p.textContent = err.message; }
+    const a = ARTS.find(x => x.id === d.exp), p = b.parentElement;
+    let panneau = p.querySelector(".explication-ia");
+    if (panneau) { panneau.hidden = !panneau.hidden; b.setAttribute("aria-expanded", String(!panneau.hidden)); b.querySelector(".fleche-explication").textContent = panneau.hidden ? "⌄" : "⌃"; return; }
+    b.disabled = true; b.textContent = "Génération…";
+    panneau = document.createElement("div"); panneau.className = "explication-ia"; panneau.innerHTML = '<div class="explication-titre">Explication générée par IA, à vérifier</div><div class="explication-corps">Rédaction en cours…</div>';
+    p.append(panneau);
+    try { panneau.querySelector(".explication-corps").innerHTML = markdownHTML(await ia("expliquer", "", `Article ${a.num} : ${a.texte}`)); }
+    catch (err) { panneau.querySelector(".explication-corps").textContent = err.message; }
+    b.disabled = false; b.innerHTML = 'Masquer l’explication <span class="fleche-explication">⌃</span>'; b.setAttribute("aria-expanded","true");
   }
 });
 $("nav button").classList.add("on");
