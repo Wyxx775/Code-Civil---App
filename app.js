@@ -1,4 +1,5 @@
-const PROXY = ""; // <- colle ici l'URL de ta fonction Supabase
+const PROXY = "https://kusvezfhaioqvnevjfrw.supabase.co/functions/v1/ia";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_9OTvDrvO5bmEPT-sl3AjaA_5NEV4-uG";
 const SRC = "https://datasets-server.huggingface.co/rows?dataset=louisbrulenaudet/code-civil&config=default&split=train&length=100&offset=";
 const METIERS = {
  "Notaire":[["Successions",720,892],["Donations et testaments",893,1099],["Régimes matrimoniaux",1387,1581],["Vente",1582,1701]],
@@ -42,16 +43,22 @@ function afficher(list) {
   <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article trouvé. Essaie d’autres mots.</p>";
 }
 async function ia(mode, question, article, messages) {
-  if (!PROXY) throw new Error("IA non configurée (voir le README)");
-  const r = await fetch(PROXY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, question, article, messages }) });
-  if (!r.ok) throw new Error("IA indisponible (" + r.status + ")");
-  return (await r.json()).reponse;
+  if (!PROXY) throw new Error("IA non configurée.");
+  const r = await fetch(PROXY, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLIC_KEY },
+    body: JSON.stringify({ mode, question, article, messages })
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "IA indisponible (" + r.status + ")");
+  if (typeof data.reponse !== "string" || !data.reponse.trim()) throw new Error("Réponse IA vide.");
+  return data.reponse;
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
   const n = q.trim().match(/^(?:art(?:icle)?\.?\s*)?(\d+(?:-\d+)*)$/i);
   if (n) return [parNum(n[1])].filter(Boolean);
-  if (PROXY) try { // l'IA propose des numéros, le texte vient toujours de la base
+  if (PROXY) try {
     const nums = (await ia("trouver", q)).match(/\d+(?:-\d+)*/g) || [];
     const l = [...new Set(nums)].map(parNum).filter(Boolean);
     if (l.length) return l.slice(0, 6);
@@ -80,7 +87,6 @@ $("nav button").classList.add("on");
 charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
-// Mise à jour : compare les fichiers en ligne avec ceux enregistrés sur l'appareil
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "icon-192.png", "icon-512.png"];
 async function verifierMaj() {
   try {
@@ -98,7 +104,7 @@ async function verifierMaj() {
     n.firstChild.nextSibling.onclick = async () => { for (const [u, r] of neufs) await c.put(u, r.clone()); location.reload(); };
     n.lastChild.onclick = () => n.remove();
     document.body.append(n);
-  } catch { /* hors ligne : on réessaiera */ }
+  } catch { }
 }
 verifierMaj();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierMaj(); });
