@@ -170,3 +170,32 @@ nav button{transition:background .25s,border-color .25s,transform .2s}nav button
 @keyframes entree-app{from{opacity:0}to{opacity:1}}
 
 .msg{display:flex;flex-direction:column;gap:6px;padding:11px 14px;margin-bottom:16px;line-height:1.55}.msg-auteur{font-size:11px;font-weight:800;letter-spacing:.03em;opacity:.72}.msg.assistant .msg-auteur{color:#14286e}.msg.user .msg-auteur{color:#fff}.msg .message-texte{overflow-wrap:anywhere}.msg .message-texte p{margin:0 0 8px}.msg .message-texte p:last-child{margin-bottom:0}
+
+/* Accueil personnel, effets d’interaction et correctif de barre supérieure PWA */
+.identite-app{width:100%;padding:0;background:transparent;color:#fff;border-radius:0;text-align:left;justify-content:flex-start;gap:16px}
+.identite-app:hover{filter:none;transform:none}
+.identite-app .identite-texte{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.identite-app .identite-texte strong{font-size:clamp(27px,4vw,36px);line-height:1.15;color:#fff}
+.identite-app .identite-texte span{font-size:14px;font-weight:400;opacity:.86}
+.accueil-personnalise{margin:0 0 24px;padding:22px 24px;border-radius:18px;background:linear-gradient(120deg,#14286e,#304eaa);color:#fff;box-shadow:0 12px 30px #14286e26;animation:accueil-arrivee .65s cubic-bezier(.2,.8,.2,1) both}
+.accueil-personnalise[hidden]{display:none}
+.accueil-personnalise .accueil-surtitre{font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.75}
+.accueil-personnalise h2{color:#fff;font-size:clamp(25px,4vw,34px);margin:4px 0}
+.accueil-personnalise p{margin:0;opacity:.88}
+.compte-statut{padding:10px 12px;border-radius:9px;background:#fff2df;color:#865314;font-weight:700}
+.compte-statut.connecte{background:#e8f7ef;color:#17633b}
+.compte-panneau #compte-prenom{margin-bottom:3px}
+.compte-panneau button:disabled{opacity:.55;cursor:wait}
+@keyframes accueil-arrivee{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes clic-bouton{0%{transform:scale(1)}35%{transform:scale(.94)}100%{transform:scale(1)}}
+button.clic-animation{animation:clic-bouton .28s ease-out}
+.metier-carte,.rubrique-carte,.conversation-ligne,.compte-panneau,.maintenance-panneau{animation:carte-arrivee .45s ease both}
+@keyframes carte-arrivee{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media (display-mode:standalone){
+ body{padding-top:0;background:linear-gradient(#e7eaf6,var(--f) 420px) fixed}
+ header{padding-top:calc(28px + env(safe-area-inset-top));-webkit-backdrop-filter:none;backdrop-filter:none;filter:none;transform:none;will-change:auto}
+ header::before{content:"";position:absolute;z-index:0;top:calc(-1 * env(safe-area-inset-top));left:0;right:0;height:env(safe-area-inset-top);background:#0d1b52;pointer-events:none}
+ header>*{position:relative;z-index:1}
+}
+@media(max-width:720px){.accueil-personnalise{padding:18px}.identite-app{gap:12px}}
+@media(prefers-reduced-motion:reduce){.accueil-personnalise,.metier-carte,.rubrique-carte,.conversation-ligne,.compte-panneau,.maintenance-panneau,button.clic-animation{animation:none!important}}
