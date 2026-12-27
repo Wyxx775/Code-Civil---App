@@ -236,3 +236,6 @@ main{animation:none!important}
 .compte-panneau section h3{margin:0 0 12px;color:#14286e}
 .compte-panneau section[hidden]{display:none!important}
 .compte-panneau .bouton-secondaire{background:#e8eaf3;color:#14286e}
+
+/* L'animation d'accueil est réservée au lancement PWA, pas aux changements d'écran */
+section:not([hidden]){animation:none!important}
