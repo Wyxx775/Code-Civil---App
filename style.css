@@ -20,3 +20,21 @@ h2{margin:0;color:var(--b)}h3{color:var(--b)}.ou{font-size:13px;color:#555}block
 section:not([hidden]),article{animation:monte .4s ease-out}button{transition:transform .15s,background .25s}button:active{transform:scale(.95)}
 @keyframes monte{from{opacity:0;transform:translateY(12px)}}@keyframes pouls{50%{opacity:.4;transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* habillage */
+body{background:linear-gradient(#e7eaf6,var(--f) 420px) fixed}
+header{background:linear-gradient(120deg,#0d1b52,var(--b) 60%,#2a46a8);color:#fff;border-top:0;padding-block:28px;position:relative}header h1{color:#fff;animation:monte .6s ease-out}header p{opacity:.85;animation:monte .8s ease-out}
+header::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--r);transform-origin:left;animation:trait .9s ease-out}
+nav{position:sticky;top:0;z-index:2;display:flex;overflow-x:auto;box-shadow:0 4px 14px #14286e1a}nav button{white-space:nowrap;border-radius:0}nav .on{background:#e8eaf3}
+button{border-radius:8px}button:hover{filter:brightness(1.15)}input,textarea{border-radius:8px}
+article{border-radius:12px;box-shadow:0 6px 20px #14286e14;transition:transform .2s,box-shadow .2s}article:hover{transform:translateY(-3px);box-shadow:0 12px 28px #14286e26}
+article:nth-child(2){animation-delay:.07s}article:nth-child(3){animation-delay:.14s}article{animation-fill-mode:backwards}
+#fil{border-radius:14px}
+#envoi{margin-top:8px;background:#fff;padding:10px;border-radius:16px;box-shadow:0 6px 20px #14286e1f}#envoi textarea{border:0;background:#f0f2f8;resize:none}
+.outil{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:68px;padding:8px 10px;border-radius:14px;background:#e8eaf3;color:var(--b);font:600 12px inherit;cursor:pointer;transition:transform .15s,background .25s}
+.outil:hover{transform:translateY(-2px)}.outil svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.outil.go{margin-left:auto;background:var(--b);color:#fff}.outil.actif{background:var(--r);color:#fff}.outil:focus-within{outline:3px solid var(--r)}.joindre{display:none}
+#apercu img{height:64px;border-radius:10px;vertical-align:middle;animation:monte .3s}
+#maj{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:380px;margin-left:auto;background:#fff;padding:14px 16px;border-radius:14px;border-top:4px solid var(--r);box-shadow:0 12px 40px #0004;animation:glisse .5s cubic-bezier(.2,1.3,.4,1)}
+#maj p{margin:0 0 8px}#maj button{margin-right:8px}#maj .tard{background:#e8eaf3;color:var(--b)}
+@keyframes glisse{from{opacity:0;transform:translateY(120%)}}@keyframes trait{from{transform:scaleX(0)}}

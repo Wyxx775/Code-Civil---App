@@ -69,7 +69,7 @@ $("#photo").onchange = async e => {
     cv.width = img.width * k; cv.height = img.height * k; cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
     photo = cv.toDataURL("image/jpeg", .7); taille *= .8;
   } while (photo.length >= 180000);
-  $("#apercu").textContent = "Photo prête à envoyer."; e.target.value = "";
+  $("#apercu").innerHTML = `<img src="${photo}" alt="Photo à envoyer"> <button type="button" id="oter">Retirer</button>`; e.target.value = "";
 };
 $("#envoi").onsubmit = e => { e.preventDefault(); envoyer(); };
 $("#discussion").addEventListener("click", async e => {
@@ -80,6 +80,7 @@ $("#discussion").addEventListener("click", async e => {
   else if (b.id === "suppr") { if (!confirm("Supprimer cette discussion ?")) return;
     await base("readwrite", s => s.delete(conv.id)); convs = convs.filter(c => c !== conv);
     if (!convs.length) convs = [neuve()]; conv = convs[0]; }
+  else if (b.id === "oter") { photo = ""; $("#apercu").textContent = ""; }
   else if (b.dataset.n) { $('[data-v="recherche"]').click(); afficher([parNum(b.dataset.n)]); return; }
   else return;
   dessiner();

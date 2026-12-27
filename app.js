@@ -92,10 +92,12 @@ async function verifierMaj() {
       neufs.push([u, r]);
     }
     if (!change || $("#maj")) return;
-    const b = document.createElement("button");
-    b.id = "maj"; b.textContent = "Mettre à jour l’application";
-    b.onclick = async () => { for (const [u, r] of neufs) await c.put(u, r.clone()); location.reload(); };
-    document.body.prepend(b);
+    const n = document.createElement("div");
+    n.id = "maj"; n.setAttribute("role", "status");
+    n.innerHTML = '<p><strong>Nouvelle version disponible</strong><br>Tes discussions sont conservées.</p><button>Mettre à jour</button><button class="tard">Plus tard</button>';
+    n.firstChild.nextSibling.onclick = async () => { for (const [u, r] of neufs) await c.put(u, r.clone()); location.reload(); };
+    n.lastChild.onclick = () => n.remove();
+    document.body.append(n);
   } catch { /* hors ligne : on réessaiera */ }
 }
 verifierMaj();
