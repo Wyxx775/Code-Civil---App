@@ -231,38 +231,78 @@ $("#accueil-logo").addEventListener("click",()=>{$("[data-v=\"recherche\"]").cli
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;b.classList.remove("clic-animation");requestAnimationFrame(()=>b.classList.add("clic-animation"));});
 $("nav button").classList.add("on");
 charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
+// Écran d’accueil animé réservé à l’application installée (PWA)
+(() => {
+  const intro = $("#pwa-intro");
+  const standalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (!intro || !standalone) return;
+  intro.hidden = false;
+  intro.setAttribute("aria-hidden", "false");
+  document.documentElement.classList.add("pwa-intro-visible");
+  const duree = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 350 : 1750;
+  setTimeout(() => {
+    intro.classList.add("pwa-intro-sortie");
+    document.documentElement.classList.remove("pwa-intro-visible");
+    setTimeout(() => { intro.hidden = true; intro.setAttribute("aria-hidden", "true"); }, 450);
+  }, duree);
+})();
+
+// Les nouvelles versions restent en attente jusqu'au choix explicite de l'utilisateur.
 if ("serviceWorker" in navigator) {
   let rechargementSW = false;
+  let registrationSW = null;
+  let inviteVisible = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (rechargementSW) return;
     rechargementSW = true;
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js").then(reg => {
-    reg.update();
-    setInterval(() => reg.update(), 300000);
-  }).catch(() => {});
-}
-
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "logo.svg", "icon-192.png", "icon-512.png"];
-async function verifierMaj() {
-  try {
-    const c = await caches.open("app-v4"), neufs = []; let change = false;
-    for (const u of FICHIERS) {
-      const r = await fetch(u, { cache: "no-store" }), vieux = await c.match(u);
-      if (!r.ok) return;
-      if (vieux && await vieux.text() !== await r.clone().text()) change = true;
-      neufs.push([u, r]);
+  function proposerMiseAJour(reg) {
+    if (!reg?.waiting || !navigator.serviceWorker.controller || inviteVisible) return;
+    inviteVisible = true;
+    let n = $("#maj");
+    if (!n) {
+      n = document.createElement("div");
+      n.id = "maj";
+      n.setAttribute("role", "status");
+      n.setAttribute("aria-live", "polite");
+      n.innerHTML = '<p><strong>Une nouvelle version est disponible</strong><br>Tes discussions sont conservées. Tu peux continuer à utiliser l’application et choisir quand l’actualiser.</p><button type="button" class="maj-appliquer">Mettre à jour</button><button type="button" class="tard">Plus tard</button>';
+      document.body.append(n);
     }
-    if (!change || $("#maj")) return;
-    const n = document.createElement("div");
-    n.id = "maj"; n.setAttribute("role", "status");
-    n.innerHTML = '<p><strong>Nouvelle version disponible</strong><br>Tes discussions sont conservées.</p><button>Mettre à jour</button><button class="tard">Plus tard</button>';
-    n.firstChild.nextSibling.onclick = async () => { for (const [u, r] of neufs) await c.put(u, r.clone()); location.reload(); };
-    n.lastChild.onclick = () => n.remove();
-    document.body.append(n);
-  } catch { }
+    n.querySelector(".maj-appliquer").onclick = () => {
+      const waiting = reg.waiting;
+      if (waiting) {
+        n.querySelector(".maj-appliquer").disabled = true;
+        n.querySelector(".maj-appliquer").textContent = "Mise à jour…";
+        waiting.postMessage({ type: "SKIP_WAITING" });
+      } else {
+        reg.update();
+      }
+    };
+    n.querySelector(".tard").onclick = () => {
+      n.remove();
+      inviteVisible = false;
+    };
+  }
+  function surveillerInstallation(reg) {
+    if (reg.waiting) proposerMiseAJour(reg);
+    reg.addEventListener("updatefound", () => {
+      const installing = reg.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", () => {
+        if (installing.state === "installed" && navigator.serviceWorker.controller) proposerMiseAJour(reg);
+      });
+    });
+  }
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    registrationSW = reg;
+    surveillerInstallation(reg);
+    reg.update().then(() => proposerMiseAJour(reg)).catch(() => {});
+    setInterval(() => {
+      if (!document.hidden) reg.update().then(() => proposerMiseAJour(reg)).catch(() => {});
+    }, 180000);
+  }).catch(() => {});
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && registrationSW) registrationSW.update().then(() => proposerMiseAJour(registrationSW)).catch(() => {});
+  });
 }
-verifierMaj();
-setInterval(verifierMaj, 300000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierMaj(); });
