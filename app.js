@@ -205,12 +205,12 @@ document.addEventListener("click", async e => {
 });
 $("nav button").classList.add("on");
 charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(reg => { reg.update(); setInterval(() => reg.update(), 120000); }).catch(() => {});
 
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "icon-192.png", "icon-512.png"];
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "logo.svg", "icon-192.png", "icon-512.png"];
 async function verifierMaj() {
   try {
-    const c = await caches.open("app-v1"), neufs = []; let change = false;
+    const c = await caches.open("app-v2"), neufs = []; let change = false;
     for (const u of FICHIERS) {
       const r = await fetch(u, { cache: "no-store" }), vieux = await c.match(u);
       if (!r.ok) return;
