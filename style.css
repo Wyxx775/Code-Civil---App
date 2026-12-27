@@ -199,3 +199,5 @@ button.clic-animation{animation:clic-bouton .28s ease-out}
 }
 @media(max-width:720px){.accueil-personnalise{padding:18px}.identite-app{gap:12px}}
 @media(prefers-reduced-motion:reduce){.accueil-personnalise,.metier-carte,.rubrique-carte,.conversation-ligne,.compte-panneau,.maintenance-panneau,button.clic-animation{animation:none!important}}
+
+.compte-explication{font-size:12px;color:#68738a;line-height:1.55;margin:5px 0 12px}
