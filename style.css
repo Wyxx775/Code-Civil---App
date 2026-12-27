@@ -72,3 +72,38 @@ article:nth-child(2){animation-delay:.07s}article:nth-child(3){animation-delay:.
  .sidebar-titre{margin:12px 8px 5px}
  #fil{height:48vh;min-height:280px}
 }
+
+/* Bibliothèque métier : navigation en véritables écrans */
+#biblio{max-width:1180px;margin:0 auto}
+.biblio-entete{padding:10px 0 24px}
+.biblio-surtitre{display:block;color:#9b2440;font-size:11px;font-weight:800;letter-spacing:.13em}
+.biblio-entete h2{font-size:clamp(25px,4vw,36px);margin:5px 0;color:#14286e}
+.biblio-entete p{margin:4px 0;color:#65708a}
+.metiers-grille,.rubriques-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:14px}
+.metier-carte,.rubrique-carte{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;color:#202638;border:1px solid #dce1ed;border-radius:16px;padding:18px;min-height:180px;box-shadow:0 6px 20px #14286e0d;white-space:normal}
+.metier-carte:hover,.rubrique-carte:hover{border-color:#9aa8d1;transform:translateY(-3px);box-shadow:0 12px 26px #14286e18}
+.metier-icone{font-size:28px;display:block;margin-bottom:12px}
+.metier-icone.grand{font-size:34px;margin:0 0 8px}
+.metier-nom{font-size:17px;font-weight:800;color:#14286e}
+.metier-desc{font-size:13px;color:#68738a;line-height:1.45;margin-top:6px}
+.metier-bas{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:16px;color:#8a3450;font-size:12px;font-weight:700}
+.metier-bas b{font-size:20px}
+.metier-detail-entete{margin-top:12px}
+.retour-biblio{background:#e8eaf3;color:#14286e;border:1px solid #d8ddeb;margin-bottom:12px}
+.rubrique-carte{min-height:190px;gap:8px}
+.rubrique-num{font-size:11px;font-weight:800;letter-spacing:.1em;color:#a52a46}
+.rubrique-carte strong{font-size:16px;color:#14286e}
+.rubrique-carte span:not(.rubrique-num){font-size:13px;color:#68738a}
+.rubrique-carte small{font-size:11px;color:#858da0;margin-top:auto}
+.rubrique-carte>b{font-size:12px;color:#a52a46}
+.compteur-articles{display:inline-block;margin-top:12px;padding:5px 10px;border-radius:20px;background:#e8eaf3;color:#14286e;font-size:12px;font-weight:700}
+.biblio-articles{margin-top:16px}
+.article-biblio{animation:none}
+.message-texte p{margin:0 0 7px}
+.message-texte strong{font-weight:800;color:inherit}
+.message-texte ul{margin:6px 0 10px;padding-left:22px}
+.message-texte li{padding:2px 0}
+.message-texte h4{margin:9px 0 5px;font-size:15px}
+.message-espace{height:5px}
+@media(max-width:600px){.metiers-grille,.rubriques-grille{grid-template-columns:1fr 1fr;gap:9px}.metier-carte,.rubrique-carte{padding:13px;min-height:170px}.metier-nom{font-size:15px}}
+@media(max-width:390px){.metiers-grille,.rubriques-grille{grid-template-columns:1fr}}
