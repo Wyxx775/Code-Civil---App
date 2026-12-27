@@ -205,7 +205,18 @@ document.addEventListener("click", async e => {
 });
 $("nav button").classList.add("on");
 charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(reg => { reg.update(); setInterval(() => reg.update(), 120000); }).catch(() => {});
+if ("serviceWorker" in navigator) {
+  let rechargementSW = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (rechargementSW) return;
+    rechargementSW = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    reg.update();
+    setInterval(() => reg.update(), 300000);
+  }).catch(() => {});
+}
 
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "chat.js", "manifest.json", "logo.svg", "icon-192.png", "icon-512.png"];
 async function verifierMaj() {
@@ -227,4 +238,5 @@ async function verifierMaj() {
   } catch { }
 }
 verifierMaj();
+setInterval(verifierMaj, 300000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierMaj(); });
