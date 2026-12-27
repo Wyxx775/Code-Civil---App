@@ -6,6 +6,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
+<div id="maintenance-gate" hidden><div class="maintenance-carte"><h1>Application en maintenance</h1><p>Je suis en train d’effectuer une mise à jour. Réessaie un peu plus tard.</p><form id="maintenance-unlock"><label for="maintenance-access-password">Mot de passe administrateur</label><input id="maintenance-access-password" type="password" autocomplete="current-password" required><button>Accéder à l’application</button><p id="maintenance-access-error" role="status"></p></form></div></div>
 <p class="avis">Site indépendant, non officiel. Seul Légifrance fait foi.</p>
 <header><div class="identite-app"><img src="logo.svg" alt="" class="logo-app"><div><h1>Code civil</h1><p>Consultation et aide à la lecture</p></div></div></header>
 <nav><button data-v="recherche">Rechercher</button><button data-v="biblio">Bibliothèque par métier</button><button data-v="discussion">Discussion</button></nav>
@@ -21,7 +22,9 @@
       <div id="liste"></div>
     </aside>
     <div class="chat-contenu">
-      <div class="chat-entete"><div><strong>Discussion</strong><span>Assistant Code civil</span></div><button type="button" id="config-ia" class="outil">⚙️ Réglages IA</button></div><div id="reglages-ia" hidden><strong>Capacités de l’assistant</strong><label><input type="checkbox" id="vision-images" data-pref="images"> Autoriser l’analyse des images</label><label><input type="checkbox" id="vision-audio" data-pref="audio"> Autoriser la dictée et l’analyse vocale</label><p id="etat-config-ia">Les préférences sont enregistrées sur cet appareil.</p><small>Le traitement est effectué par le modèle multimodal configuré côté serveur.</small></div>
+      <div class="chat-entete"><div><strong>Discussion</strong><span id="compte-etat">Connexion requise pour synchroniser tes discussions</span></div><button type="button" id="config-ia" class="outil">⚙️ Paramètres</button></div><div id="reglages-ia" hidden>
+      <div class="compte-panneau"><strong>Compte et synchronisation</strong><form id="connexion-form"><label for="compte-email">Adresse e-mail</label><input id="compte-email" type="email" autocomplete="email" required><label for="compte-password">Mot de passe</label><input id="compte-password" type="password" autocomplete="current-password" required><button type="submit" id="connexion-action">Se connecter</button><button type="button" id="inscription-action">Créer un compte</button><button type="button" id="deconnexion-action" hidden>Se déconnecter</button><p id="compte-message" role="status"></p></form></div>
+      <div class="maintenance-panneau"><strong>Mode maintenance (administrateur)</strong><p id="maintenance-etat">Vérification du statut…</p><form id="maintenance-setup-form"><label for="maintenance-setup-key">Clé de première configuration</label><input id="maintenance-setup-key" type="password" autocomplete="off"><label for="maintenance-new-password">Mot de passe administrateur (10 caractères minimum)</label><input id="maintenance-new-password" type="password" minlength="10"><button>Configurer le mot de passe</button></form><form id="maintenance-admin-form"><label for="maintenance-admin-password">Mot de passe administrateur</label><input id="maintenance-admin-password" type="password" autocomplete="current-password"><button type="button" id="maintenance-toggle">Activer / désactiver la maintenance</button><label for="maintenance-change-password">Nouveau mot de passe</label><input id="maintenance-change-password" type="password" minlength="10"><button type="button" id="maintenance-change-action">Changer le mot de passe</button></form><p id="maintenance-message" role="status"></p></div><strong>Capacités de l’assistant</strong><label><input type="checkbox" id="vision-images" data-pref="images"> Autoriser l’analyse des images</label><label><input type="checkbox" id="vision-audio" data-pref="audio"> Autoriser la dictée et l’analyse vocale</label><p id="etat-config-ia">Les préférences sont enregistrées sur cet appareil.</p><small>Le traitement est effectué par le modèle multimodal configuré côté serveur.</small></div>
       <div id="fil" aria-live="polite"></div>
       <p id="apercu" role="status"></p>
       <form id="envoi"><textarea id="saisie" rows="2" aria-label="Ton message" placeholder="Pose ta question sur le Code civil"></textarea>
@@ -31,4 +34,4 @@
   </div>
 </section>
 <p id="etat" role="status"></p><div id="res"></div>
-</main><script src="app.js"></script><script src="chat.js"></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script><script src="chat.js"></script></body></html>
