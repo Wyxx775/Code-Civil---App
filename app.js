@@ -63,7 +63,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const texteBrut = s => String(s ?? "").replace(/&gt;|&#62;|&#x3e;/gi, "›").replace(/&lt;|&#60;|&#x3c;/gi, "‹").replace(/&amp;/gi, "&");
 function markdownHTML(source) {
-  const brut = String(source ?? "").replace(/\\\\/g, "\n").replace(/\\([*_`])/g, "$1");
+  const brut = String(source ?? "").replace(/\\\\/g, "\n").replace(/\\\r?\n/g, "\n").replace(/\\([*_`])/g, "$1");
   const lignes = brut.split(/\r?\n/); let html = "", liste = [];
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
   const fermer = () => { if (liste.length) { html += "<ul>" + liste.map(x => "<li>" + inline(x) + "</li>").join("") + "</ul>"; liste = []; } };
