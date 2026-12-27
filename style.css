@@ -241,21 +241,27 @@ main{animation:none!important}
 section:not([hidden]){animation:none!important}
 
 
-/* Apparence claire restaurée : seule la zone système tout en haut reste foncée */
+
+
+/* Présentation restaurée : bandeau supérieur bleu, contenu blanc */
 html{background:#0d1b52!important;min-height:100%;overscroll-behavior-y:none}
 body{background:#fff!important;color:#202638}
-header{background:#fff!important;color:#14286e!important;border-top:0!important;padding-block:18px!important;box-shadow:none!important}
-header::after{display:none!important}
-.identite-app{color:#14286e!important;background:transparent!important}
-.identite-app .identite-texte strong{color:#14286e!important}
-.identite-app .identite-texte span{color:#68738a!important;opacity:1!important}
+header{background:linear-gradient(120deg,#0d1b52,#14286e 60%,#2a46a8)!important;color:#fff!important;border-top:0!important;padding-block:28px!important;position:relative;box-shadow:none!important}
+header h1,header p{color:#fff!important}
+header::after{display:block!important;background:var(--r)!important}
+.identite-app{color:#fff!important;background:transparent!important}
+.identite-app:hover{filter:none;transform:none}
+.identite-app .identite-texte strong{color:#fff!important}
+.identite-app .identite-texte span{color:#fff!important;opacity:.86!important}
+main{background:#fff!important}
 .accueil-personnalise{background:#fff!important;color:#202638!important;border:1px solid #dce1ed!important;box-shadow:0 5px 18px #14286e0d!important}
 .accueil-personnalise h2{color:#14286e!important}
 .accueil-personnalise p{color:#68738a!important;opacity:1!important}
 @media(display-mode:standalone){
  html{background:#0d1b52!important}
  body{background:#fff!important;padding-top:0!important;margin:0}
- header{background:#fff!important;padding-top:16px!important;border-top:0!important}
+ header{background:linear-gradient(120deg,#0d1b52,#14286e 60%,#2a46a8)!important;padding-top:calc(28px + env(safe-area-inset-top))!important;border-top:0!important}
  header::before{content:"";position:absolute;z-index:0;top:calc(-1 * env(safe-area-inset-top));left:0;right:0;height:env(safe-area-inset-top);background:#0d1b52!important;pointer-events:none}
  header>*{position:relative;z-index:1}
+ #pwa-intro{background:radial-gradient(ellipse at 50% 38%,#304da5 0%,#172b70 42%,#09143d 100%)!important}
 }
