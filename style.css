@@ -1,0 +1,12 @@
+:root{--b:#14286e;--r:#b0142b;--f:#f4f5f9;--t:#17171f}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 "Public Sans",system-ui,sans-serif;color:var(--t);background:var(--f)}
+.avis{margin:0;padding:4px 16px;background:var(--t);color:#fff;font-size:13px}
+header,nav,main{padding:0 max(16px,calc(50% - 390px))}
+header{background:#fff;border-top:6px solid var(--b);padding-block:16px}h1{margin:0;color:var(--b);font-size:2.2rem;line-height:1.1}header p{margin:0}
+nav{background:#fff;border-bottom:1px solid #ccd}nav button{background:none;color:var(--b);border-bottom:3px solid transparent}nav .on{border-color:var(--r)}
+main{padding-block:24px}button{font:600 1rem inherit;font-family:inherit;padding:10px 16px;border:0;background:var(--b);color:#fff;cursor:pointer}
+label{font-weight:600}form div{display:flex}input{flex:1;min-width:0;font:inherit;padding:10px;border:0;border-bottom:2px solid var(--b);background:#e8eaf3}
+:focus-visible{outline:3px solid var(--r)}
+article{background:#fff;border:1px solid #ccd;border-left:5px solid var(--b);padding:16px 20px;margin-bottom:16px}
+h2{margin:0;color:var(--b)}h3{color:var(--b)}.ou{font-size:13px;color:#555}blockquote{margin:12px 0;white-space:pre-line}
+.ia{background:#e8eaf3;padding:12px;white-space:pre-line}#biblio button{margin:0 6px 6px 0}a{color:var(--b)}

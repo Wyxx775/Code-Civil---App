@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code civil, consultation libre</title><meta name="theme-color" content="#14286e">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<p class="avis">Site indépendant, non officiel. Seul Légifrance fait foi.</p>
+<header><h1>Code civil</h1><p>Consultation et aide à la lecture</p></header>
+<nav><button data-v="recherche">Rechercher</button><button data-v="biblio">Bibliothèque par métier</button></nav>
+<main>
+<section id="recherche"><form id="f"><label for="q">Numéro d’article, mots-clés ou question</label>
+<div><input id="q" placeholder="1240, ou : mon voisin a des branches chez moi" required><button>Rechercher</button></div></form></section>
+<section id="biblio" hidden></section>
+<p id="etat" role="status"></p><div id="res"></div>
+</main><script src="app.js"></script></body></html>
