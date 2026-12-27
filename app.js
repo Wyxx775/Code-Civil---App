@@ -92,12 +92,12 @@ function afficher(list) {
   <a href="https://www.legifrance.gouv.fr/codes/article_lc/${esc(a.id)}" target="_blank" rel="noopener">Vérifier sur Légifrance</a>
   <p><button data-exp="${esc(a.id)}">Expliquer simplement</button></p></article>`).join("") || "<p>Aucun article trouvé. Essaie d’autres mots.</p>";
 }
-async function ia(mode, question, article, messages) {
+async function ia(mode, question, article, messages, audio) {
   if (!PROXY) throw new Error("IA non configurée.");
   const r = await fetch(PROXY, {
     method: "POST",
     headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLIC_KEY },
-    body: JSON.stringify({ mode, question, article, messages })
+    body: JSON.stringify({ mode, question, article, messages, audio })
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || "IA indisponible (" + r.status + ")");
