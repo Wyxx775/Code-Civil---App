@@ -48,14 +48,14 @@ article:nth-child(2){animation-delay:.07s}article:nth-child(3){animation-delay:.
 .nouvelle-discussion span{font-size:21px;line-height:1}
 .sidebar-titre{font-size:11px;letter-spacing:.09em;font-weight:800;color:#737b91;margin:22px 8px 8px}
 #liste{display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;padding:0;align-items:stretch}
-.conversation-ligne{position:relative;display:flex;align-items:center;gap:2px;border-radius:9px;padding:2px}
+.conversation-ligne{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px;border-radius:9px;padding:2px}
 .conversation-ligne:hover,.conversation-ligne.selectionnee{background:#edf0f8}
 .conversation-ouvrir{display:flex;align-items:center;gap:9px;min-width:0;flex:1;background:transparent;color:#202638;text-align:left;padding:9px 7px;border-radius:7px;font-size:13px;font-weight:600}
 .conversation-icone{flex:0 0 auto;color:#68738d;font-size:15px}
 .conversation-titre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conversation-menu{flex:0 0 30px;padding:5px 4px;background:transparent;color:#68738d;font-size:20px;line-height:1}
 .conversation-menu:hover{background:#dfe4f1}
-.conversation-actions{position:absolute;z-index:5;right:4px;top:36px;width:145px;padding:5px;background:#fff;border:1px solid #d8ddeb;border-radius:9px;box-shadow:0 8px 24px #17234a25}
+.conversation-actions{position:static;flex:0 0 100%;width:100%;padding:5px 8px 8px;background:#fff;border:1px solid #d8ddeb;border-radius:9px;box-shadow:0 4px 12px #17234a18}
 .conversation-actions button{display:block;width:100%;padding:8px 10px;text-align:left;background:transparent;color:#202638;font-size:13px}
 .conversation-actions button:hover{background:#edf0f8}
 .conversation-actions button.danger{color:#b0142b}
