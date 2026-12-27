@@ -21,7 +21,7 @@
       <div id="liste"></div>
     </aside>
     <div class="chat-contenu">
-      <div class="chat-entete"><strong>Discussion</strong><span>Assistant Code civil</span></div>
+      <div class="chat-entete"><div><strong>Discussion</strong><span>Assistant Code civil</span></div><button type="button" id="config-ia" class="outil">⚙️ Réglages IA</button></div><div id="reglages-ia" hidden><strong>Capacités de l’assistant</strong><label><input type="checkbox" id="vision-images" data-pref="images"> Autoriser l’analyse des images</label><label><input type="checkbox" id="vision-audio" data-pref="audio"> Autoriser la dictée et l’analyse vocale</label><p id="etat-config-ia">Les préférences sont enregistrées sur cet appareil.</p><small>Le traitement est effectué par le modèle multimodal configuré côté serveur.</small></div>
       <div id="fil" aria-live="polite"></div>
       <p id="apercu" role="status"></p>
       <form id="envoi"><textarea id="saisie" rows="2" aria-label="Ton message" placeholder="Pose ta question sur le Code civil"></textarea>
