@@ -83,12 +83,29 @@ async function page(o) {
   }
   throw new Error("téléchargement impossible, réessaie plus tard");
 }
+function extraireTexteCompletArticle(a) {
+  // Le champ HTML conserve la structure officielle des alinéas ; le champ texte sert de secours.
+  if (typeof a.texteHtml !== "string" || !a.texteHtml.trim()) return String(a.texte || "");
+  const doc = new DOMParser().parseFromString(a.texteHtml, "text/html");
+  doc.querySelectorAll("br").forEach(el => el.replaceWith(document.createTextNode("\\n")));
+  doc.querySelectorAll("p, li").forEach(el => {
+    el.prepend(document.createTextNode("\\n"));
+    el.append(document.createTextNode("\\n"));
+  });
+  const texte = (doc.body.textContent || "")
+    .replace(/\\u00a0/g, " ")
+    .replace(/[ \\t]+\\n/g, "\\n")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim();
+  return texte || String(a.texte || "");
+}
 async function charger() {
-  const cache = await caches.open("code-civil-data");
+  // Nouvelle clé pour ne pas réutiliser l'ancien cache qui ne gardait que le texte brut.
+  const cache = await caches.open("code-civil-data-v2");
   const hit = await cache.match("articles.json");
   if (hit) { const data = await hit.json(); ARTS = data; articlesCharges = true; return data; }
   const all = [];
-  const ajouter = d => { for (const { row: a } of d.rows) if (a.etat === "VIGUEUR") all.push({num:a.num,texte:a.texte,id:a.id,ou:a.fullSectionsTitre}); };
+  const ajouter = d => { for (const { row: a } of d.rows) if (a.etat === "VIGUEUR") all.push({num:a.num,texte:extraireTexteCompletArticle(a),id:a.id,ou:a.fullSectionsTitre}); };
   $("#etat").textContent = "Chargement des articles du Code civil…";
   const premier = await page(0);
   const total = premier.num_rows_total || premier.rows.length;
