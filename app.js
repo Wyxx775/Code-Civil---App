@@ -152,18 +152,21 @@ async function ia(mode, question, article, messages, audio, profileContext = "")
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
-  const n = q.trim().match(/^(?:art(?:icle)?\.?\s*)?(\d+(?:-\d+)*)$/i);
-  if (n) {
-    const exact = parNum(n[1]);
-    if (exact) return [exact];
-    const alinea = n[1].match(/^(\d+)-(\d+)$/);
-    if (alinea) {
-      const article = parNum(alinea[1]);
-      if (article) return [{ ...article, alineaDemande: Number(alinea[2]) }];
-    }
-    return [];
+  // Syntaxe explicite : « article 215 alinéa 3 ». Un numéro avec tiret
+  // (ex. 215-3) reste toujours un numéro d'article distinct.
+  const saisie = q.trim();
+  const demandeAlinea = saisie.match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+)\\s+alinéa\\s+(\\d+)$/i)
+    || saisie.match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+)\\s+alinea\\s+(\\d+)$/i);
+  if (demandeAlinea) {
+    const article = parNum(demandeAlinea[1]);
+    return article ? [{ ...article, alineaDemande: Number(demandeAlinea[2]) }] : [];
   }
-  const mots = norm(q).split(/\W+/).filter(m => m.length > 3 && !["quels","quelles","parlent","parler","article","articles","dans","pour"].includes(m));
+  const numeroArticle = saisie.match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+(?:-\\d+)*)$/i);
+  if (numeroArticle) {
+    const exact = parNum(numeroArticle[1]);
+    return exact ? [exact] : [];
+  }
+  const mots = norm(q).split(/\\W+/).filter(m => m.length > 3 && !["quels","quelles","parlent","parler","article","articles","dans","pour"].includes(m));
   if (!mots.length) return [];
   const titres = ARTS.filter(a => mots.some(m => norm(a.ou || "").includes(m)));
   if (titres.length) return titres.slice(0, 10);
