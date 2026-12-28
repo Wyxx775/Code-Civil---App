@@ -74,6 +74,7 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u03
 let ARTS = [];
 let chargementArticles = null;
 let articlesCharges = false;
+let TOTAL_REFERENCES = 0;
 
 async function page(o) {
   for (let i = 0; i < 5; i++) {
@@ -103,12 +104,13 @@ async function charger() {
   // Nouvelle clé pour ne pas réutiliser l'ancien cache qui ne gardait que le texte brut.
   const cache = await caches.open("code-civil-data-v3");
   const hit = await cache.match("articles.json");
-  if (hit) { const data = await hit.json(); ARTS = data; articlesCharges = true; return data; }
+  if (hit) { const data = await hit.json(); ARTS = data; TOTAL_REFERENCES = data.length; articlesCharges = true; return data; }
   const all = [];
   const ajouter = d => { for (const { row: a } of d.rows) if (a.etat === "VIGUEUR") all.push({num:a.num,texte:extraireTexteCompletArticle(a),id:a.id,ou:a.fullSectionsTitre}); };
   $("#etat").textContent = "Chargement des articles du Code civil…";
   const premier = await page(0);
   const total = premier.num_rows_total || premier.rows.length;
+  TOTAL_REFERENCES = total;
   ajouter(premier); ARTS = all.slice();
   $("#etat").textContent = `Chargement des articles : ${Math.min(100,total)} / ${total}`;
   for (let debut=100; debut<total; debut+=300) {
@@ -267,7 +269,7 @@ $("#accueil-logo").addEventListener("click",()=>{$("[data-v=\"recherche\"]").cli
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;b.classList.remove("clic-animation");requestAnimationFrame(()=>b.classList.add("clic-animation"));});
 $("nav button").classList.add("on");
 chargementArticles = charger();
-chargementArticles.then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
+chargementArticles.then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles en vigueur disponibles (${TOTAL_REFERENCES} références recensées dans la base).`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
 // Écran d’accueil animé réservé à l’application installée (PWA)
 (() => {
   const intro = $("#pwa-intro");
