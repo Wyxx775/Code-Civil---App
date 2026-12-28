@@ -87,15 +87,15 @@ function extraireTexteCompletArticle(a) {
   // Le champ HTML conserve la structure officielle des alinéas ; le champ texte sert de secours.
   if (typeof a.texteHtml !== "string" || !a.texteHtml.trim()) return String(a.texte || "");
   const doc = new DOMParser().parseFromString(a.texteHtml, "text/html");
-  doc.querySelectorAll("br").forEach(el => el.replaceWith(document.createTextNode("\\n")));
+  doc.querySelectorAll("br").forEach(el => el.replaceWith(document.createTextNode("\n")));
   doc.querySelectorAll("p, li").forEach(el => {
-    el.prepend(document.createTextNode("\\n"));
-    el.append(document.createTextNode("\\n"));
+    el.prepend(document.createTextNode("\n"));
+    el.append(document.createTextNode("\n"));
   });
   const texte = (doc.body.textContent || "")
-    .replace(/\\u00a0/g, " ")
-    .replace(/[ \\t]+\\n/g, "\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\u00a0/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
   return texte || String(a.texte || "");
 }
