@@ -88,7 +88,7 @@ function extraireTexteCompletArticle(a) {
   if (typeof a.texteHtml !== "string" || !a.texteHtml.trim()) return String(a.texte || "");
   const doc = new DOMParser().parseFromString(a.texteHtml, "text/html");
   doc.querySelectorAll("br").forEach(el => el.replaceWith(document.createTextNode("\n")));
-  doc.querySelectorAll("p, li").forEach(el => {
+  doc.querySelectorAll("p, li, div").forEach(el => {
     el.prepend(document.createTextNode("\n"));
     el.append(document.createTextNode("\n"));
   });
