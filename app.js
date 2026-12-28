@@ -113,23 +113,23 @@ function afficher(list) {
 async function ia(mode, question, article, messages, audio, profileContext = "") {
   if (!PROXY) throw new Error("IA non configurée.");
   const controle = new AbortController();
-  const delai = setTimeout(() => controle.abort(), mode === "discuter" ? 60000 : 45000);
-  let r;
+  const delai = setTimeout(() => controle.abort(), mode === "discuter" ? 35000 : 45000);
   try {
-    r = await fetch(PROXY, {
+    const r = await fetch(PROXY, {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLIC_KEY },
       body: JSON.stringify({ mode, question, article, messages, audio, firstName: typeof prenomUtilisateur !== "undefined" ? prenomUtilisateur : "", profileContext }),
       signal: controle.signal
     });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "IA indisponible (" + r.status + ")");
+    if (typeof data.reponse !== "string" || !data.reponse.trim()) throw new Error("Réponse IA vide.");
+    return data.reponse;
   } catch (e) {
-    if (e.name === "AbortError") throw new Error("Le modèle IA a dépassé le délai de 60 secondes. Réessaie avec une image plus légère ou une question plus courte.");
-    throw new Error("Connexion au service IA impossible. Vérifie ta connexion puis réessaie.");
+    if (e.name === "AbortError" || controle.signal.aborted) throw new Error("Le service IA n'a pas répondu après 35 secondes. Le souci vient du serveur IA ou de son fournisseur, pas de ton message.");
+    if (e instanceof TypeError) throw new Error("Connexion au service IA impossible. Vérifie ta connexion puis réessaie.");
+    throw e;
   } finally { clearTimeout(delai); }
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || "IA indisponible (" + r.status + ")");
-  if (typeof data.reponse !== "string" || !data.reponse.trim()) throw new Error("Réponse IA vide.");
-  return data.reponse;
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
