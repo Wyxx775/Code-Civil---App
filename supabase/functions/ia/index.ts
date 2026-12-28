@@ -74,9 +74,12 @@ Deno.serve(async (req) => {
     : env("MODEL");
   if (!model) return erreur(500, "Modèle NVIDIA non configuré.");
 
+  const controle = new AbortController();
+  const delai = setTimeout(() => controle.abort(), 45000);
   try {
     const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
       method: "POST",
+      signal: controle.signal,
       headers: {
         Authorization: "Bearer " + env("NVIDIA_API_KEY"),
         "Content-Type": "application/json",
@@ -121,6 +124,11 @@ Deno.serve(async (req) => {
     return Response.json({ reponse }, { headers });
   } catch (e) {
     console.error("Erreur Edge Function :", e);
-    return erreur(500, "Erreur interne du service IA.");
+    if (e instanceof Error && (e.name === "AbortError" || controle.signal.aborted)) {
+      return erreur(504, "Le service IA ne répond pas après 45 secondes. Réessaie dans quelques instants.");
+    }
+    return erreur(502, "Impossible de joindre le service IA. Vérifie la disponibilité du fournisseur et les logs Supabase.");
+  } finally {
+    clearTimeout(delai);
   }
 });
