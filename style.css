@@ -235,6 +235,7 @@ nav button{background:#fff!important;color:#30384a!important;border-bottom:3px s
 nav button.on{background:#fff!important;color:#14286e!important;border-bottom-color:var(--r)!important}
 #recherche,#recherche form,#recherche form>div{background:#fff!important}
 #recherche input{background:#fff!important;color:#202638!important}
+#recherche form button{background:#fff!important;color:#14286e!important;border:1px solid #14286e!important}
 .accueil-personnalise{background:#fff!important;color:#202638!important;border:1px solid #dce1ed!important;box-shadow:0 5px 18px #14286e0d!important}
 .accueil-personnalise h2{color:#14286e!important}
 .accueil-personnalise p{color:#68738a!important;opacity:1!important}
