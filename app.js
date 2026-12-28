@@ -72,6 +72,7 @@ function markdownHTML(source) {
 }
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 let ARTS = [];
+let chargementArticles = null;
 
 async function page(o) {
   for (let i = 0; i < 5; i++) {
@@ -84,15 +85,21 @@ async function page(o) {
 async function charger() {
   const cache = await caches.open("code-civil-data");
   const hit = await cache.match("articles.json");
-  if (hit) return hit.json();
-  const all = []; let total = 1;
-  for (let o = 0; o < total; o += 100) {
-    const d = await page(o); total = d.num_rows_total;
-    for (const { row: a } of d.rows)
-      if (a.etat === "VIGUEUR") all.push({ num: a.num, texte: a.texte, id: a.id, ou: a.fullSectionsTitre });
-    $("#etat").textContent = `Premier chargement du Code : ${Math.min(o + 100, total)} / ${total}`;
+  if (hit) { const data = await hit.json(); ARTS = data; return data; }
+  const all = [];
+  const ajouter = d => { for (const { row: a } of d.rows) if (a.etat === "VIGUEUR") all.push({num:a.num,texte:a.texte,id:a.id,ou:a.fullSectionsTitre}); };
+  $("#etat").textContent = "Chargement des articles du Code civil…";
+  const premier = await page(0);
+  const total = premier.num_rows_total || premier.rows.length;
+  ajouter(premier); ARTS = all.slice();
+  $("#etat").textContent = `Chargement des articles : ${Math.min(100,total)} / ${total}`;
+  for (let debut=100; debut<total; debut+=300) {
+    const offsets=[debut,debut+100,debut+200].filter(o=>o<total);
+    const pages=await Promise.all(offsets.map(page));
+    pages.forEach(ajouter); ARTS=all.slice();
+    $("#etat").textContent = `Chargement des articles : ${Math.min(debut+300,total)} / ${total}`;
   }
-  await cache.put("articles.json", new Response(JSON.stringify(all)));
+  await cache.put("articles.json",new Response(JSON.stringify(all)));
   return all;
 }
 function afficher(list) {
@@ -184,8 +191,13 @@ function ouvrirMetier(nom) {
         <b>Consulter les articles →</b>
       </button>`).join("")}</div>`;
 }
-function ouvrirRubrique(nom, index) {
+async function ouvrirRubrique(nom, index) {
   const c = METIERS[nom]?.cats[index];
+  if (!ARTS.length && chargementArticles) {
+    $("#biblio").innerHTML = '<div class="biblio-chargement" role="status">Chargement des articles de cette rubrique…</div>';
+    try { await chargementArticles; }
+    catch (e) { $("#biblio").innerHTML = '<p>Impossible de charger les articles : ' + esc(e.message) + '</p>'; return; }
+  }
   if (!c) return;
   const list = ARTS.filter(a => { const n = parseInt(a.num,10); return n >= c[1] && n <= c[2]; });
   $("#biblio").innerHTML = `
@@ -211,7 +223,7 @@ document.addEventListener("click", async e => {
     document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b)); $("#res").innerHTML = ""; if (d.v === "parametres") $("#parametres").scrollIntoView({behavior:"smooth",block:"start"});
   }
   if (d.metier) { ouvrirMetier(d.metier); return; }
-  if (d.cat !== undefined) { ouvrirRubrique(b.dataset.metierActif, +d.cat); return; }
+  if (d.cat !== undefined) { await ouvrirRubrique(b.dataset.metierActif, +d.cat); return; }
   if (b.hasAttribute("data-retour")) { afficherBibliotheque(); return; }
   if (d.metierRetour) { ouvrirMetier(d.metierRetour); return; }
   if (d.a) { afficher(ARTS.filter(x => { const n = parseInt(x.num); return n >= +d.a && n <= +d.b; })); $("#res").scrollIntoView(); }
@@ -230,7 +242,8 @@ document.addEventListener("click", async e => {
 $("#accueil-logo").addEventListener("click",()=>{$("[data-v=\"recherche\"]").click();window.scrollTo({top:0,behavior:"smooth"});});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;b.classList.remove("clic-animation");requestAnimationFrame(()=>b.classList.add("clic-animation"));});
 $("nav button").classList.add("on");
-charger().then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
+chargementArticles = charger();
+chargementArticles.then(l => { ARTS = l; $("#etat").textContent = `${l.length} articles disponibles.`; }).catch(e => $("#etat").textContent = "Erreur : " + e.message);
 // Écran d’accueil animé réservé à l’application installée (PWA)
 (() => {
   const intro = $("#pwa-intro");
