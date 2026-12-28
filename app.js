@@ -101,7 +101,7 @@ function extraireTexteCompletArticle(a) {
 }
 async function charger() {
   // Nouvelle clé pour ne pas réutiliser l'ancien cache qui ne gardait que le texte brut.
-  const cache = await caches.open("code-civil-data-v2");
+  const cache = await caches.open("code-civil-data-v3");
   const hit = await cache.match("articles.json");
   if (hit) { const data = await hit.json(); ARTS = data; articlesCharges = true; return data; }
   const all = [];
@@ -150,18 +150,18 @@ async function ia(mode, question, article, messages, audio, profileContext = "")
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
-  const n = q.trim().match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+(?:-\\d+)*)$/i);
+  const n = q.trim().match(/^(?:art(?:icle)?\.?\s*)?(\d+(?:-\d+)*)$/i);
   if (n) {
     const exact = parNum(n[1]);
     if (exact) return [exact];
-    const alinea = n[1].match(/^(\\d+)-(\\d+)$/);
+    const alinea = n[1].match(/^(\d+)-(\d+)$/);
     if (alinea) {
       const article = parNum(alinea[1]);
       if (article) return [{ ...article, alineaDemande: Number(alinea[2]) }];
     }
     return [];
   }
-  const mots = norm(q).split(/\\W+/).filter(m => m.length > 3 && !["quels","quelles","parlent","parler","article","articles","dans","pour"].includes(m));
+  const mots = norm(q).split(/\W+/).filter(m => m.length > 3 && !["quels","quelles","parlent","parler","article","articles","dans","pour"].includes(m));
   if (!mots.length) return [];
   const titres = ARTS.filter(a => mots.some(m => norm(a.ou || "").includes(m)));
   if (titres.length) return titres.slice(0, 10);
@@ -174,7 +174,7 @@ async function chercher(q) {
 }
 function afficher(list) {
   $("#res").innerHTML = list.map(a => {
-    const paragraphes = String(a.texte || "").split(/\\n\\s*\\n/).filter(x => x.trim());
+    const paragraphes = String(a.texte || "").split(/\n\s*\n/).filter(x => x.trim());
     const texte = a.alineaDemande ? paragraphes.map((p,i) => '<p class="'+(i+1===a.alineaDemande?'alinea-cible':'')+'">'+esc(p)+'</p>').join('') : esc(a.texte);
     const indication = a.alineaDemande ? '<p class="alinea-indication">Recherche : alinéa '+a.alineaDemande+' de l’article '+esc(a.num)+'. L’article complet est affiché ci-dessous.</p>' : '';
     return '<article><h2>Article '+esc(a.num)+'</h2><div class="ou">'+esc(texteBrut(a.ou))+'</div>'+indication+'<blockquote>'+texte+'</blockquote><a href="https://www.legifrance.gouv.fr/codes/article_lc/'+esc(a.id)+'" target="_blank" rel="noopener">Vérifier sur Légifrance</a><p><button data-exp="'+esc(a.id)+'">Expliquer simplement</button></p></article>';
