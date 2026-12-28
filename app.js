@@ -150,30 +150,35 @@ async function ia(mode, question, article, messages, audio, profileContext = "")
 }
 const parNum = n => ARTS.find(a => a.num === n);
 async function chercher(q) {
-  const n = q.trim().match(/^(?:art(?:icle)?\.?\s*)?(\d+(?:-\d+)*)$/i);
-  if (n) return [parNum(n[1])].filter(Boolean);
-
-  // Priorité aux intitulés officiels : une recherche « divorce » doit
-  // renvoyer directement les articles du titre consacré au divorce.
-  const mots = norm(q).split(/\W+/).filter(m =>
-    m.length > 3 && !["quels", "quelles", "parlent", "parler", "article", "articles", "dans", "pour"].includes(m)
-  );
+  const n = q.trim().match(/^(?:art(?:icle)?\\.?\\s*)?(\\d+(?:-\\d+)*)$/i);
+  if (n) {
+    const exact = parNum(n[1]);
+    if (exact) return [exact];
+    const alinea = n[1].match(/^(\\d+)-(\\d+)$/);
+    if (alinea) {
+      const article = parNum(alinea[1]);
+      if (article) return [{ ...article, alineaDemande: Number(alinea[2]) }];
+    }
+    return [];
+  }
+  const mots = norm(q).split(/\\W+/).filter(m => m.length > 3 && !["quels","quelles","parlent","parler","article","articles","dans","pour"].includes(m));
   if (!mots.length) return [];
-  const titres = ARTS.filter(a => {
-    const titre = norm(a.ou || "");
-    return mots.some(m => titre.includes(m));
-  });
+  const titres = ARTS.filter(a => mots.some(m => norm(a.ou || "").includes(m)));
   if (titres.length) return titres.slice(0, 10);
-
-  // À défaut de correspondance dans les titres, recherche locale dans le texte.
   const candidats = ARTS.map(a => {
-    const titre = norm(a.ou || "");
-    const texte = norm(a.texte || "");
-    const scoreTitre = mots.filter(m => titre.includes(m)).length * 5;
-    const scoreTexte = mots.filter(m => texte.includes(m)).length;
-    return { a, score: scoreTitre + scoreTexte };
-  }).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
-  return candidats.slice(0, 10).map(x => x.a);
+    const titre = norm(a.ou || ""), texte = norm(a.texte || "");
+    const score = mots.filter(m => titre.includes(m)).length * 5 + mots.filter(m => texte.includes(m)).length;
+    return { a, score };
+  }).filter(x => x.score > 0).sort((x,y) => y.score-x.score);
+  return candidats.slice(0,10).map(x=>x.a);
+}
+function afficher(list) {
+  $("#res").innerHTML = list.map(a => {
+    const paragraphes = String(a.texte || "").split(/\\n\\s*\\n/).filter(x => x.trim());
+    const texte = a.alineaDemande ? paragraphes.map((p,i) => '<p class="'+(i+1===a.alineaDemande?'alinea-cible':'')+'">'+esc(p)+'</p>').join('') : esc(a.texte);
+    const indication = a.alineaDemande ? '<p class="alinea-indication">Recherche : alinéa '+a.alineaDemande+' de l’article '+esc(a.num)+'. L’article complet est affiché ci-dessous.</p>' : '';
+    return '<article><h2>Article '+esc(a.num)+'</h2><div class="ou">'+esc(texteBrut(a.ou))+'</div>'+indication+'<blockquote>'+texte+'</blockquote><a href="https://www.legifrance.gouv.fr/codes/article_lc/'+esc(a.id)+'" target="_blank" rel="noopener">Vérifier sur Légifrance</a><p><button data-exp="'+esc(a.id)+'">Expliquer simplement</button></p></article>';
+  }).join("") || "<p>Aucun article trouvé. Essaie d’autres mots.</p>";
 }
 $("#f").onsubmit = async e => { e.preventDefault(); if (chargementArticles && !articlesCharges) { $("#etat").textContent = "Chargement des articles, patiente un instant…"; try { await chargementArticles; } catch (err) { $("#etat").textContent = "Erreur : " + err.message; return; } } if (!ARTS.length) return; $("#etat").textContent = ""; afficher(await chercher($("#q").value)); };
 function afficherBibliotheque() {
