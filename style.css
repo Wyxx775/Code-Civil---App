@@ -376,3 +376,46 @@ nav button.on{background:#fff!important;color:#14286e!important;border-bottom-co
  .maintenance-carte{border-radius:22px}
 }
 @media(prefers-reduced-motion:reduce){.maintenance-carte{animation:none}.maintenance-panneau form button{transition:none}}
+
+
+/* Ajustements demandés : recherche, audio et indicateurs de maintenance */
+#recherche form>div{display:flex;align-items:stretch;gap:10px!important}
+#recherche input#q{
+  background:#14286e!important;color:#fff!important;
+  border:1px solid #14286e!important;border-radius:11px!important;
+  padding:12px 14px!important;
+}
+#recherche input#q::placeholder{color:#e0e7ff!important;opacity:1}
+#recherche form button{
+  flex:0 0 auto;margin-left:2px!important;padding-inline:19px!important;
+  border-radius:11px!important;background:#fff!important;color:#14286e!important;
+}
+#envoi .outil.actif,#envoi .outil.actif:hover{
+  background:#b0142b!important;color:#fff!important;
+  border-color:#b0142b!important;filter:none!important;
+  animation:pouls 1s infinite!important;
+}
+#envoi .outil:disabled{opacity:.55}
+#maintenance-etat{
+  display:flex;align-items:center;gap:10px;
+  width:fit-content;max-width:100%;padding:11px 14px;
+  border:1px solid #cfe9d9;border-radius:12px;
+  background:#e8f7ef!important;color:#17633b!important;
+  font-weight:800!important;
+}
+#maintenance-etat:before{
+  content:"";width:10px;height:10px;flex:0 0 10px;
+  border-radius:50%;background:#20a464;
+  box-shadow:0 0 0 4px #20a46420;
+}
+#maintenance-etat.maintenance-activee{
+  background:#fff0f1!important;color:#a51d31!important;
+  border-color:#f0cbd0!important;
+}
+#maintenance-etat.maintenance-activee:before{
+  background:#c6283d;box-shadow:0 0 0 4px #c6283d20;
+}
+@media(max-width:520px){
+ #recherche form>div{gap:8px!important}
+ #recherche form button{padding-inline:13px!important}
+}
