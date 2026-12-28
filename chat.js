@@ -42,7 +42,60 @@ function afficherAccueil(){const box=$("#accueil-personnalise");if(!box)return;b
 function afficherFormulaireCompte(mode){$("#compte-connexion").hidden=mode!=="connexion";$("#compte-inscription").hidden=mode!=="inscription";$("#compte-profil").hidden=mode!=="profil";$("#compte-message").textContent="";}
 async function actualiserCompte(){const el=$("#compte-etat"),statut=$("#compte-statut"),prenom=$("#compte-prenom");if(utilisateur){prenomUtilisateur=String(utilisateur.user_metadata?.first_name||"").trim();if(prenom&&document.activeElement!==prenom)prenom.value=prenomUtilisateur;el.textContent="Connecté : "+(prenomUtilisateur?prenomUtilisateur+" · ":"")+utilisateur.email+" · discussions synchronisées";statut.textContent="✓ Compte connecté"+(prenomUtilisateur?" sous le prénom "+prenomUtilisateur:" · ajoute ton prénom pour personnaliser l’assistant")+".";statut.classList.add("connecte");afficherFormulaireCompte("profil");$("#profil-enregistrer").hidden=false;$("#deconnexion-action").hidden=false;}else{prenomUtilisateur="";el.textContent="Non connecté · discussions conservées sur cet appareil uniquement";statut.textContent="○ Tu n’es pas connecté. Connecte-toi ou crée un compte pour retrouver tes discussions sur tes appareils.";statut.classList.remove("connecte");afficherFormulaireCompte("connexion");}$("#maintenance-admin-panel").hidden=!utilisateur;afficherAccueil();}
 function contexteAutresDiscussions(){const extraits=[];for(const discussion of convs.filter(x=>x.id!==conv?.id)){for(const msg of (discussion.msgs||[])){if((msg.role==="user"||msg.role==="assistant")&&msg.texte?.trim())extraits.push({titre:discussion.titre||"Discussion précédente",role:msg.role,texte:msg.texte.slice(0,700)});}}return extraits.slice(-12).map(x=>"["+x.titre+" · "+(x.role==="user"?"Utilisateur":"Assistant")+"] "+x.texte).join("\n").slice(-6000);}
-async function chargerCompte(){if(!clientSupabase?.auth){compteVerifie=true;utilisateur=null;await actualiserCompte();$("#compte-message").textContent=erreurInitialisationSupabase||"Service de connexion indisponible. Vérifie ta connexion internet.";return;}try{const resultatSession=await Promise.race([clientSupabase.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le service de connexion ne répond pas.")),10000))]);const {data,error}=resultatSession;if(error)throw error;utilisateur=data.session?.user||null;compteVerifie=true;await actualiserCompte();if(utilisateur){try{await synchroniserDiscussions();$("#compte-message").textContent="Compte chargé et discussions synchronisées.";}catch(e){$("#compte-message").textContent="Compte connecté, mais synchronisation impossible : "+e.message;}}clientSupabase.auth.onAuthStateChange(async(_event,session)=>{utilisateur=session?.user||null;compteVerifie=true;await actualiserCompte();await verifierMaintenance();});}catch(e){utilisateur=null;compteVerifie=true;await actualiserCompte();$("#compte-message").textContent="Vérification impossible : "+e.message;await verifierMaintenance();}}
+async function chargerCompte(){
+  if(!clientSupabase?.auth){
+    compteVerifie=true;
+    utilisateur=null;
+    await actualiserCompte();
+    $("#compte-message").textContent=erreurInitialisationSupabase||"Service de connexion indisponible. Vérifie ta connexion internet.";
+    return;
+  }
+  // L'écouteur est installé dès le démarrage : il récupère aussi la session
+  // restaurée depuis le stockage local, sans dépendre d'un nouvel identifiant/mot de passe.
+  clientSupabase.auth.onAuthStateChange((event,session)=>{
+    if(session?.user){
+      utilisateur=session.user;
+      compteVerifie=true;
+      actualiserCompte();
+      if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED") {
+        // La session est conservée par Supabase dans localStorage.
+      }
+    }else if(event==="SIGNED_OUT"||event==="INITIAL_SESSION"){
+      utilisateur=null;
+      compteVerifie=true;
+      actualiserCompte();
+    }
+    verifierMaintenance();
+  });
+  try{
+    // Ne pas imposer de délai artificiel : un timeout ne doit jamais être
+    // interprété comme une déconnexion ni masquer une session persistée.
+    const {data,error}=await clientSupabase.auth.getSession();
+    if(error)throw error;
+    utilisateur=data.session?.user||null;
+    compteVerifie=true;
+    await actualiserCompte();
+    if(utilisateur){
+      try{
+        await synchroniserDiscussions();
+        $("#compte-message").textContent="Compte chargé automatiquement. Tu restes connecté sur cet appareil.";
+      }catch(e){
+        $("#compte-message").textContent="Compte connecté ; synchronisation momentanément indisponible : "+e.message;
+      }
+    }
+  }catch(e){
+    // Une erreur réseau/lecture ne doit pas effacer l'état de connexion local.
+    if(utilisateur){
+      await actualiserCompte();
+      $("#compte-message").textContent="Session conservée. Vérification du compte momentanément impossible : "+e.message;
+    }else{
+      compteVerifie=false;
+      $("#compte-etat").textContent="Vérification de la session en cours…";
+      $("#compte-statut").textContent="Connexion en cours de restauration. Tes identifiants ne sont pas à ressaisir.";
+      $("#compte-message").textContent="Impossible de vérifier la session pour le moment : "+e.message+". Réessaie sans te déconnecter.";
+    }
+  }
+}
 $("#connexion-form").addEventListener("submit",async e=>{e.preventDefault();if(!clientSupabase?.auth){$("#compte-message").textContent=erreurInitialisationSupabase||"Connexion indisponible : Supabase n’est pas initialisé. Actualise l’application.";return;}const email=$("#compte-email").value.trim(),password=$("#compte-password").value;$("#compte-message").textContent="Vérification des identifiants…";$("#connexion-action").disabled=true;try{const {data,error}=await clientSupabase.auth.signInWithPassword({email,password});if(error)throw error;utilisateur=data.user;await actualiserCompte();try{await synchroniserDiscussions();$("#compte-message").textContent="✓ Connexion réussie. Tes discussions sont synchronisées.";}catch(err){$("#compte-message").textContent="✓ Connecté, mais synchronisation impossible : "+err.message;}}catch(err){$("#compte-message").textContent="Connexion impossible : "+err.message;}finally{$("#connexion-action").disabled=false;}});
 window.ouvrirInscriptionCompte=()=>{afficherFormulaireCompte("inscription");$("#inscription-prenom").focus();};$("#inscription-action").onclick=window.ouvrirInscriptionCompte;
 window.revenirConnexionCompte=()=>{afficherFormulaireCompte("connexion");$("#compte-email").focus();};$("#retour-connexion").onclick=window.revenirConnexionCompte;
