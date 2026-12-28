@@ -1,6 +1,5 @@
 const PROJECT = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const SETUP_KEY = Deno.env.get("MAINTENANCE_SETUP_KEY")!;
 const ORIGIN = Deno.env.get("ORIGIN")!;
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
@@ -38,13 +37,17 @@ Deno.serve(async req => {
     const current = await row();
     if (req.method === "GET") return reply({ enabled: !!current.enabled, configured: !!current.setup_complete });
     if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
+    const bearer = req.headers.get("Authorization") || "";
+    const publicKey = req.headers.get("apikey") || "";
+    if (!/^Bearer\s+\S+/i.test(bearer) || !publicKey) return reply({ error: "Connexion requise pour administrer la maintenance." }, 401);
+    const authCheck = await fetch(PROJECT + "/auth/v1/user", { headers: { apikey: publicKey, Authorization: bearer } });
+    if (!authCheck.ok) return reply({ error: "Session invalide. Reconnecte-toi." }, 401);
     const body = await req.json();
     const action = String(body.action || "");
     if (action === "setup") {
       if (current.setup_complete) return reply({ error: "Le mot de passe est déjà configuré." }, 409);
-      if (!SETUP_KEY || body.setupKey !== SETUP_KEY) return reply({ error: "Clé initiale incorrecte." }, 403);
       const password = String(body.newPassword || "");
-      if (password.length < 10) return reply({ error: "Choisis un mot de passe d'au moins 10 caractères." }, 400);
+      if (!password) return reply({ error: "Saisis un mot de passe." }, 400);
       const salt = crypto.randomUUID();
       await update({ password_salt: salt, password_hash: await hash(password, salt), setup_complete: true });
       return reply({ ok: true });
@@ -61,7 +64,7 @@ Deno.serve(async req => {
     }
     if (action === "change_password") {
       const next = String(body.newPassword || "");
-      if (next.length < 10) return reply({ error: "Choisis un mot de passe d'au moins 10 caractères." }, 400);
+      if (!next) return reply({ error: "Saisis un nouveau mot de passe." }, 400);
       const salt = crypto.randomUUID();
       await update({ password_salt: salt, password_hash: await hash(next, salt) });
       return reply({ ok: true });
