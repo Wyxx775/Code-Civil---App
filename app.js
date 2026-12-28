@@ -73,6 +73,7 @@ function markdownHTML(source) {
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 let ARTS = [];
 let chargementArticles = null;
+let articlesCharges = false;
 
 async function page(o) {
   for (let i = 0; i < 5; i++) {
@@ -85,7 +86,7 @@ async function page(o) {
 async function charger() {
   const cache = await caches.open("code-civil-data");
   const hit = await cache.match("articles.json");
-  if (hit) { const data = await hit.json(); ARTS = data; return data; }
+  if (hit) { const data = await hit.json(); ARTS = data; articlesCharges = true; return data; }
   const all = [];
   const ajouter = d => { for (const { row: a } of d.rows) if (a.etat === "VIGUEUR") all.push({num:a.num,texte:a.texte,id:a.id,ou:a.fullSectionsTitre}); };
   $("#etat").textContent = "Chargement des articles du Code civil…";
@@ -100,6 +101,7 @@ async function charger() {
     $("#etat").textContent = `Chargement des articles : ${Math.min(debut+300,total)} / ${total}`;
   }
   await cache.put("articles.json",new Response(JSON.stringify(all)));
+  articlesCharges = true;
   return all;
 }
 function afficher(list) {
@@ -156,7 +158,7 @@ async function chercher(q) {
   }).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
   return candidats.slice(0, 10).map(x => x.a);
 }
-$("#f").onsubmit = async e => { e.preventDefault(); if (!ARTS.length) return; $("#etat").textContent = ""; afficher(await chercher($("#q").value)); };
+$("#f").onsubmit = async e => { e.preventDefault(); if (chargementArticles && !articlesCharges) { $("#etat").textContent = "Chargement des articles, patiente un instant…"; try { await chargementArticles; } catch (err) { $("#etat").textContent = "Erreur : " + err.message; return; } } if (!ARTS.length) return; $("#etat").textContent = ""; afficher(await chercher($("#q").value)); };
 function afficherBibliotheque() {
   $("#biblio").innerHTML = `
     <div class="biblio-entete">
@@ -193,7 +195,7 @@ function ouvrirMetier(nom) {
 }
 async function ouvrirRubrique(nom, index) {
   const c = METIERS[nom]?.cats[index];
-  if (!ARTS.length && chargementArticles) {
+  if (!articlesCharges && chargementArticles) {
     $("#biblio").innerHTML = '<div class="biblio-chargement" role="status">Chargement des articles de cette rubrique…</div>';
     try { await chargementArticles; }
     catch (e) { $("#biblio").innerHTML = '<p>Impossible de charger les articles : ' + esc(e.message) + '</p>'; return; }
