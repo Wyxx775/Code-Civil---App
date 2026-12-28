@@ -37,13 +37,17 @@ Deno.serve(async req => {
     const current = await row();
     if (req.method === "GET") return reply({ enabled: !!current.enabled, configured: !!current.setup_complete });
     if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
-    const bearer = req.headers.get("Authorization") || "";
-    const publicKey = req.headers.get("apikey") || "";
-    if (!/^Bearer\s+\S+/i.test(bearer) || !publicKey) return reply({ error: "Connexion requise pour administrer la maintenance." }, 401);
-    const authCheck = await fetch(PROJECT + "/auth/v1/user", { headers: { apikey: publicKey, Authorization: bearer } });
-    if (!authCheck.ok) return reply({ error: "Session invalide. Reconnecte-toi." }, 401);
     const body = await req.json();
     const action = String(body.action || "");
+    // La vérification du mot de passe seul reste possible pour sortir de l'écran de maintenance.
+    // Les opérations qui modifient la configuration exigent une session Supabase.
+    if (action !== "verify") {
+      const bearer = req.headers.get("Authorization") || "";
+      const publicKey = req.headers.get("apikey") || "";
+      if (!/^Bearer\s+\S+/i.test(bearer) || !publicKey) return reply({ error: "Connexion requise pour administrer la maintenance." }, 401);
+      const authCheck = await fetch(PROJECT + "/auth/v1/user", { headers: { apikey: publicKey, Authorization: bearer } });
+      if (!authCheck.ok) return reply({ error: "Session invalide. Reconnecte-toi." }, 401);
+    }
     if (action === "setup") {
       if (current.setup_complete) return reply({ error: "Le mot de passe est déjà configuré." }, 409);
       const password = String(body.newPassword || "");
