@@ -5,7 +5,7 @@ let utilisateur=null,clientSupabase=null,erreurInitialisationSupabase="",compteV
 try{
   if(!window.supabase?.createClient)throw new Error("La bibliothèque Supabase ne s’est pas chargée. Vérifie ta connexion puis actualise l’application.");
   if(typeof SUPABASE_PUBLIC_KEY==="undefined"||!SUPABASE_PUBLIC_KEY)throw new Error("La clé publique Supabase est absente.");
-  clientSupabase=window.supabase.createClient("https://kusvezfhaioqvnevjfrw.supabase.co",SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
+  clientSupabase=window.supabase.createClient("https://kusvezfhaioqvnevjfrw.supabase.co",SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,storageKey:"sb-kusvezfhaioqvnevjfrw-auth-token"}});
   if(!clientSupabase?.auth)throw new Error("Impossible d’initialiser le service de compte Supabase.");
 }catch(e){erreurInitialisationSupabase=e.message;clientSupabase=null;}
 const sauverLocal=c=>base("readwrite",s=>s.put(c));
@@ -60,7 +60,7 @@ async function chargerCompte(){
       if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED") {
         // La session est conservée par Supabase dans localStorage.
       }
-    }else if(event==="SIGNED_OUT"||event==="INITIAL_SESSION"){
+    }else if(event==="SIGNED_OUT"){
       utilisateur=null;
       compteVerifie=true;
       actualiserCompte();
@@ -106,7 +106,8 @@ $("#maintenance-toggle").onclick=async()=>{try{const p=$("#maintenance-admin-pas
 $("#maintenance-change-action").onclick=async()=>{try{const ancien=$("#maintenance-admin-password").value||sessionStorage.getItem("cc-maintenance-password")||"";const nouveau=$("#maintenance-change-password").value;await maintenance("change_password",{password:ancien,newPassword:nouveau});sessionStorage.setItem("cc-maintenance-password",nouveau);$("#maintenance-admin-password").value=nouveau;$("#maintenance-message").textContent="Mot de passe modifié et conservé pour cette session.";$("#maintenance-change-password").value="";}catch(e){$("#maintenance-message").textContent=e.message;}};
 $("#maintenance-unlock").addEventListener("submit",async e=>{e.preventDefault();try{const p=$("#maintenance-access-password").value;await maintenance("verify",{password:p});sessionStorage.setItem("cc-maintenance-password",p);maintenanceBypass=true;$("#maintenance-gate").hidden=true;$("#maintenance-access-error").textContent="";}catch(err){$("#maintenance-access-error").textContent=err.message;}});
 if(!localStorage.getItem("cc-audio-restored-v1")){localStorage.setItem("cc-audio","true");localStorage.setItem("cc-audio-restored-v1","1");}
-base("readonly",s=>s.getAll()).then(l=>{convs=l.sort((a,b)=>new Date(b.updated_at||0)-new Date(a.updated_at||0));if(!convs.length)convs=[neuve()];conv=convs[0];$("#vision-images").checked=imagesAutorisees();$("#vision-audio").checked=audioAutorise();$("#photo").disabled=!imagesAutorise();$("#dicter").disabled=$("#vocal").disabled=!audioAutorise();actualiserBoutonsAudio();dessiner();chargerCompte();verifierMaintenance();});
+chargerCompte();
+base("readonly",s=>s.getAll()).then(l=>{convs=l.sort((a,b)=>new Date(b.updated_at||0)-new Date(a.updated_at||0));if(!convs.length)convs=[neuve()];conv=convs[0];$("#vision-images").checked=imagesAutorisees();$("#vision-audio").checked=audioAutorise();$("#photo").disabled=!imagesAutorise();$("#dicter").disabled=$("#vocal").disabled=!audioAutorise();actualiserBoutonsAudio();dessiner();verifierMaintenance();}).catch(e=>{$("#compte-message").textContent="Chargement local impossible : "+e.message;});
 
 let maintenanceCheckEnCours=false;setInterval(async()=>{if(document.hidden||maintenanceCheckEnCours)return;maintenanceCheckEnCours=true;try{await verifierMaintenance();}finally{maintenanceCheckEnCours=false;}},15000);
 let syncEnCours=false;setInterval(async()=>{if(!utilisateur||!clientSupabase||syncEnCours||document.hidden)return;syncEnCours=true;try{await synchroniserDiscussions();}catch(e){$("#compte-message").textContent="Synchronisation : "+e.message;}finally{syncEnCours=false;}},20000);
