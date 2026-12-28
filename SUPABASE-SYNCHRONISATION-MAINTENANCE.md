@@ -17,16 +17,15 @@ Dans Supabase > Edge Functions, créer une fonction nommée exactement `maintena
 Dans Edge Functions > Secrets, vérifier/ajouter :
 - `SUPABASE_URL` : URL du projet (normalement fournie automatiquement).
 - `SUPABASE_SERVICE_ROLE_KEY` : clé service_role du projet, à garder secrète.
-- `MAINTENANCE_SETUP_KEY` : une clé initiale longue et aléatoire que tu choisis.
 - `ORIGIN` : `https://wyxx775.github.io`.
 
 Ne jamais mettre la clé service_role dans le code de l'application ni la communiquer.
 
 ## 4. Configurer le mot de passe administrateur
 
-Après déploiement, ouvrir l'application > Discussion > Paramètres. Dans « Mode maintenance », saisir la clé initiale `MAINTENANCE_SETUP_KEY` et choisir un mot de passe administrateur d'au moins 10 caractères. Ensuite, cette clé initiale ne sert plus : le mot de passe peut être changé dans les paramètres.
+Après déploiement, connecte-toi à un compte dans l'application puis ouvre Paramètres. Le bloc « Mode maintenance » n'est visible que lorsque tu es connecté. À la première configuration, choisis directement un mot de passe administrateur (aucune clé initiale, aucune longueur minimale). Les actions d'administration vérifient également la session Supabase.
 
-Pour activer la maintenance, saisir le mot de passe administrateur et cliquer sur « Activer / désactiver ». Les visiteurs voient alors l'écran de maintenance ; l'administrateur peut entrer son mot de passe pour accéder à l'application.
+Pour activer la maintenance, saisir le mot de passe administrateur et cliquer sur « Activer / désactiver ». Les visiteurs voient alors l'écran de maintenance. Pour administrer la maintenance ou passer cet écran, connecte-toi avec ton compte puis utilise le mot de passe administrateur.
 
 ## 5. Synchroniser les discussions
 
