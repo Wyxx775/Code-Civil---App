@@ -309,15 +309,26 @@ if ("serviceWorker" in navigator) {
       });
     });
   }
-  navigator.serviceWorker.register("sw.js").then(reg => {
+  async function verifierMiseAJour(reg) {
+    if (!reg) return;
+    try {
+      await reg.update();
+      // Une mise à jour peut être déjà installée et attendre derrière l'application active.
+      if (reg.waiting) proposerMiseAJour(reg);
+    } catch (_) {}
+  }
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => {
     registrationSW = reg;
     surveillerInstallation(reg);
-    reg.update().then(() => proposerMiseAJour(reg)).catch(() => {});
+    verifierMiseAJour(reg);
+    // Vérification régulière même lorsque l'utilisateur reste dans l'application.
     setInterval(() => {
-      if (!document.hidden) reg.update().then(() => proposerMiseAJour(reg)).catch(() => {});
-    }, 180000);
+      if (!document.hidden) verifierMiseAJour(reg);
+    }, 30000);
+    window.addEventListener("focus", () => verifierMiseAJour(reg));
+    window.addEventListener("online", () => verifierMiseAJour(reg));
   }).catch(() => {});
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && registrationSW) registrationSW.update().then(() => proposerMiseAJour(registrationSW)).catch(() => {});
+    if (!document.hidden && registrationSW) verifierMiseAJour(registrationSW);
   });
 }
